@@ -195,7 +195,9 @@ export default class extends Component {
 
     const empty = this.el.querySelector<HTMLElement>('.market-chart--empty');
     const canvas = this.canvas();
-    const nothing = this.layers.candles.length === 0;
+    // A chart of series alone — an account's worth, with no market under it —
+    // is drawn as well as one of candles.
+    const nothing = this.layers.candles.length === 0 && this.layers.series.length === 0;
 
     if (empty && canvas) {
       empty.hidden = !nothing;
@@ -231,6 +233,10 @@ export default class extends Component {
   }
 
   private drawCandles(theme: MarketChartTheme): void {
+    if (this.layers.candles.length === 0 && !this.candleSeries) {
+      return;
+    }
+
     this.candleSeries ??= this.chart!.addSeries(CandlestickSeries, {}, 0);
     this.candleSeries.applyOptions({
       upColor: theme.up,
