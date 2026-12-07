@@ -32,6 +32,9 @@ type Candle = { time: UTCTimestamp; open: number; high: number; low: number; clo
 
 type Marker = { time: UTCTimestamp; side: 'buy' | 'sell'; price: number; pnl: number | null; label: string | null };
 
+// The design system's categories a series without a colour of its own takes, in turn.
+const SERIES_CATEGORIES = ['blue-jeans', 'mint', 'sunflower', 'lavender', 'bittersweet', 'aqua', 'pink-rose', 'grapefruit'];
+
 type Series = { key: string; name: string; pane: number; color: string | null; points: { time: UTCTimestamp; value: number }[] };
 
 type Layers = { candles: Candle[]; markers: Marker[]; series: Series[] };
@@ -265,14 +268,15 @@ export default class extends Component {
   }
 
   // The series drawn along, drawn again whole: few, and their panes may change.
+  // Named in the legend, not on the chart: a name over the plot hides the very
+  // line it names; the axis keeps each one's last value, in its colour.
   private drawSeries(theme: MarketChartTheme): void {
     this.lines.forEach((line) => this.chart!.removeSeries(line));
-    this.lines = this.layers.series.map((item) => {
+    this.lines = this.layers.series.map((item, index) => {
       const line = this.chart!.addSeries(LineSeries, {
-        color: item.color ? this.categoryColor(item.color, theme) : theme.accent,
+        color: this.seriesColor(item, index, theme),
         lineWidth: 2,
         priceLineVisible: false,
-        title: item.name,
       }, item.pane);
       line.setData(item.points);
 
@@ -300,7 +304,7 @@ export default class extends Component {
     legend.replaceChildren(...this.layers.series.map((item) => {
       const entry = document.createElement('li');
       entry.className = 'market-chart--legend-item';
-      entry.style.setProperty('--market-chart-series-color', item.color ? this.categoryColor(item.color, theme) : theme.accent);
+      entry.style.setProperty('--market-chart-series-color', this.seriesColor(item, this.layers.series.indexOf(item), theme));
       entry.textContent = item.name;
 
       return entry;
@@ -321,6 +325,17 @@ export default class extends Component {
       up: read('--success-9', '#22c55e'),
       down: read('--error-9', '#ef4444'),
     };
+  }
+
+  // Its own colour where its provider gives one; else the next of the
+  // categories, in the order of the series: no two lines alike by default.
+  private seriesColor(item: Series, index: number, theme: MarketChartTheme): string {
+    if (item.color) {
+      return this.categoryColor(item.color, theme);
+    }
+    const unnamed = this.layers.series.slice(0, index).filter((other) => !other.color).length;
+
+    return this.categoryColor(SERIES_CATEGORIES[unnamed % SERIES_CATEGORIES.length], theme);
   }
 
   private categoryColor(name: string, theme: MarketChartTheme): string {
