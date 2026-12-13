@@ -1,0 +1,11 @@
+en:
+  side:
+    long: Long
+    short: Short
+  leverage: Leverage
+
+fr:
+  side:
+    long: Long
+    short: Short
+  leverage: Effet de levier

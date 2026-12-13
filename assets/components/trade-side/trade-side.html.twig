@@ -1,0 +1,10 @@
+{#- The side a position is taken on — bought, it gains as the price rises;
+    sold, as it falls —, in the trend's colour and with its arrow, so the
+    colour is never alone; its leverage after it, when it has one. -#}
+<span class="trade-side trade-side--{{ side }}{% if class|default('') %} {{ class }}{% endif %}">
+    <span class="trade-side--glyph" aria-hidden="true">{{ icon(side == 'short' ? 'ph:bold/arrow-down-right' : 'ph:bold/arrow-up-right') }}</span>
+    <span class="trade-side--label">{{ label|default(('@component::side.' ~ side) | trans) }}</span>
+    {%- if leverage|default(null) -%}
+        <span class="trade-side--leverage" title="{{ '@component::leverage' | trans }}">×{{ leverage }}</span>
+    {%- endif -%}
+</span>

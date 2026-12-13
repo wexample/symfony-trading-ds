@@ -1,0 +1,39 @@
+// The side of a position: a small capsule in the trend's roles — up for a
+// long, down for a short —, its arrow saying it too, and its leverage set
+// back after it in the mono face. Sized to sit in a row of a table.
+.trade-side {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  padding: 0.1em 0.55em 0.1em 0.4em;
+  border-radius: var(--radius-pill, 999px);
+  font-size: 0.85em;
+  font-weight: var(--font-weight-strong, 600);
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.trade-side--long {
+  color: var(--color-trend-up);
+  background: color-mix(in srgb, var(--color-trend-up) 14%, transparent);
+}
+
+.trade-side--short {
+  color: var(--color-trend-down);
+  background: color-mix(in srgb, var(--color-trend-down) 14%, transparent);
+}
+
+.trade-side--glyph {
+  display: inline-flex;
+
+  svg {
+    width: 1em;
+    height: 1em;
+  }
+}
+
+.trade-side--leverage {
+  font-family: var(--font-family-mono);
+  font-weight: normal;
+  opacity: 0.75;
+}
