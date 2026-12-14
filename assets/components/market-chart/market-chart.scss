@@ -1,8 +1,8 @@
 @use '@wexample/symfony-design-system/css/shapes/block';
 // The chart takes the width it is given and a height of its own, which a page
 // sets through --market-chart-height. Everything inside the canvas is
-// Lightweight Charts' canvas, coloured from the roles of the system by
-// market-chart.ts.
+// KLineCharts' canvas, coloured from the roles of the system and written in
+// the page's face by MarketChart.
 .market-chart {
   --market-chart-height: 28rem;
   position: relative;
@@ -27,46 +27,6 @@
     flex: 1 1 auto;
     height: auto;
     min-height: 0;
-  }
-}
-
-// The series drawn along the candles, each by a dot of its colour: over the
-// chart, at its top left, as a chart names what it draws — not above it, cut
-// off from the lines it names. The pointer passes through it to the chart.
-.market-chart--legend {
-  position: absolute;
-  z-index: 3;
-  top: var(--space-2);
-  left: var(--space-2);
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-3);
-  max-width: calc(100% - 6rem);
-  margin: 0;
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-box);
-  background: color-mix(in srgb, var(--surface-3) 82%, transparent);
-  list-style: none;
-  color: var(--text-color-muted);
-  font-size: var(--font-size-2);
-  pointer-events: none;
-
-  &[hidden] {
-    display: none;
-  }
-}
-
-.market-chart--legend-item {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-
-  &::before {
-    content: '';
-    width: 0.6rem;
-    height: 0.6rem;
-    border-radius: 50%;
-    background: var(--market-chart-series-color);
   }
 }
 

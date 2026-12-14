@@ -9,6 +9,12 @@ import { registerIndicator, registerOverlay, type KLineData } from 'klinecharts'
 
 export type ZoneExtend = { color: string; label?: string | null };
 
+// A series a provider draws along the bars (MarketChart): its values by the
+// bar's timestamp, in `extendData`; on the prices or in a pane of its own.
+export const SERIES_INDICATOR = 'MARKET_SERIES';
+
+export const SERIES_PRICE_INDICATOR = 'MARKET_SERIES_PRICE';
+
 let registered = false;
 
 export function registerTradingExtensions(): void {
@@ -51,6 +57,21 @@ export function registerTradingExtensions(): void {
         }] : []),
       ];
     },
+  });
+
+  // A provider's series: no computation, its values read by timestamp.
+  [[SERIES_INDICATOR, 'normal'], [SERIES_PRICE_INDICATOR, 'price']].forEach(([name, series]) => {
+    registerIndicator<{ value?: number }, number, Record<number, number>>({
+      name,
+      series: series as 'normal' | 'price',
+      precision: 2,
+      figures: [{ key: 'value', title: '', type: 'line' }],
+      calc: (dataList: KLineData[], indicator) => dataList.map((bar) => {
+        const value = indicator.extendData?.[bar.timestamp];
+
+        return value === undefined ? {} : { value };
+      }),
+    });
   });
 
   // Donchian channel, on the prices: the highest high and the lowest low of

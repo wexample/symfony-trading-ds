@@ -1,67 +1,52 @@
-import {
-  CandlestickSeries,
-  ColorType,
-  CrosshairMode,
-  LineSeries,
-  createChart,
-  createSeriesMarkers,
-  type IChartApi,
-  type ISeriesApi,
-  type ISeriesMarkersPluginApi,
-  type SeriesMarker,
-  type Time,
-} from 'lightweight-charts';
+import { dispose, init, type Chart, type DeepPartial, type KLineData, type Period, type Styles } from 'klinecharts';
 import { readMarketChartLayers, type Layers, type MarketChartSource, type Series } from './MarketChartLayers';
+import { registerTradingExtensions, withAlpha, SERIES_INDICATOR, SERIES_PRICE_INDICATOR } from '../KLine/tradingExtensions';
 
 export type { MarketChartSource };
 
-// A market chart drawn by Lightweight Charts into an element: candles, the
-// trades marked on them, the series drawn along — each read from the api as
-// the layers of a market chart of symfony-trading —, in the colours of the
-// design system. Shared by the twig component (market-chart.ts) and its vue
-// twin (market-chart.vue), which only hand it their element and their source.
+// A market chart drawn by KLineCharts (Apache 2.0, no mark of its own) into
+// an element: candles, the trades marked on them, the series drawn along —
+// each read from the api as the layers of a market chart of symfony-trading
+// (MarketChartLayers) —, in the colours and the type face of the page.
+// Shared by the twig component (market-chart.ts) and its vue twin
+// (market-chart.vue), which only hand it their element and their source.
 //
-// The element holds `.market-chart--canvas`, `.market-chart--legend` and
-// `.market-chart--empty`, as both twins draw them.
+// What a trading screen draws by hand goes through the library: tools placed
+// with the pointer (`draw`), their handles and dragging the library's;
+// indicators switched on and off (`indicator`) — the library's own, and the
+// design system's (tradingExtensions). A page adds its own the same way
+// (`registerOverlay`, `registerIndicator`), on the chart `api` exposes.
 //
-// What a page adds of its own — a zone drawn over the candles, an indicator
-// of its own, a tool drawing on the chart — goes through Lightweight Charts'
-// plugins, on the chart and the series it exposes (`api`, `candles`,
-// `onDrawn`): primitives attached to a series or a pane, custom series.
-//
-// Drawn without TradingView's logo on the chart (`attributionLogo: false`):
-// its licence then asks the application to credit it where its users read
-// it — a link to https://www.tradingview.com/, in the footer of a page
-// showing charts — and to keep its attribution notice in the code:
-//
-//   TradingView Lightweight Charts™
-//   Copyright (с) 2025 TradingView, Inc. https://www.tradingview.com/
+// A chart of series alone — an account's worth, no market under it — draws
+// its first series as the area the candles would have been, the others as
+// lines beside it, in their pane.
+
+// The reader's drawings, one group: cleared together.
+const DRAWINGS = 'drawings';
+
+const MARKERS = 'markers';
+
+const CANDLE_PANE = 'candle_pane';
+
+// What a timeframe is to the library.
+const PERIODS: Record<string, Period> = {
+  '1m': { type: 'minute', span: 1 },
+  '5m': { type: 'minute', span: 5 },
+  '15m': { type: 'minute', span: 15 },
+  '1h': { type: 'hour', span: 1 },
+  '4h': { type: 'hour', span: 4 },
+  '1d': { type: 'day', span: 1 },
+  '1w': { type: 'week', span: 1 },
+};
 
 // The design system's categories a series without a colour of its own takes, in turn.
 const SERIES_CATEGORIES = ['blue-jeans', 'mint', 'sunflower', 'lavender', 'bittersweet', 'aqua', 'pink-rose', 'grapefruit'];
 
-// The roles of the design system, read where the chart is drawn so that a
-// colour scheme reaches it as it reaches the rest of the page.
-type MarketChartTheme = {
-  text: string;
-  line: string;
-  surface: string;
-  font: string;
-  accent: string;
-  up: string;
-  down: string;
-};
-
-// The share of the height the candles keep when series are drawn beneath them.
-const PRICE_PANE_STRETCH = 0.7;
+type Theme = { text: string; line: string; accent: string; up: string; down: string; font: string };
 
 export default class MarketChart {
-  private chart?: IChartApi;
-  private candleSeries?: ISeriesApi<'Candlestick'>;
-  private markers?: ISeriesMarkersPluginApi<Time>;
-  private lines: ISeriesApi<'Line'>[] = [];
+  private chart: Chart | null = null;
   private layers: Layers = { candles: [], markers: [], series: [] };
-  private drawnListeners: Set<(chart: MarketChart) => void> = new Set();
 
   constructor(
     private readonly el: HTMLElement,
@@ -70,33 +55,13 @@ export default class MarketChart {
     private readonly words: Record<'buy' | 'sell', string> = { buy: 'Buy', sell: 'Sell' },
   ) {}
 
-  // The library's chart, for what a page draws over it; none before `start()`.
-  get api(): IChartApi | undefined {
+  // The library's chart, for what a page draws of its own; none before `start()`.
+  get api(): Chart | null {
     return this.chart;
   }
 
-  // The candles' series — the one a zone over the prices is attached to —;
-  // none on a chart of series alone.
-  get candles(): ISeriesApi<'Candlestick'> | undefined {
-    return this.candleSeries;
-  }
-
-  // Called after every drawing: the series are there, what is attached to
-  // them can be. Returns the way to stop.
-  onDrawn(listener: (chart: MarketChart) => void): () => void {
-    this.drawnListeners.add(listener);
-
-    if (this.chart && (this.candleSeries || this.lines.length)) {
-      listener(this);
-    }
-
-    return () => this.drawnListeners.delete(listener);
-  }
-
-  // Sized by the canvas, which CSS sizes: followed as it changes. The wheel
-  // left to the page, which a chart among others must not stop scrolling:
-  // the range is moved by dragging, zoomed on the axes — unless the chart
-  // fills its frame (`wheel`), the page then nothing to scroll under it.
+  // A chart among others leaves the wheel to the page, which it must not
+  // stop scrolling; one filling its frame (`wheel`) zooms with it.
   async start(options: { wheel?: boolean } = {}): Promise<void> {
     const canvas = this.canvas();
 
@@ -104,37 +69,74 @@ export default class MarketChart {
       return;
     }
 
-    this.chart = createChart(canvas, {
-      autoSize: true,
-      // Credited by the application instead (see above).
-      layout: { attributionLogo: false },
-      handleScroll: { mouseWheel: options.wheel ?? false },
-      handleScale: { mouseWheel: options.wheel ?? false },
-    });
+    registerTradingExtensions();
+    this.chart = init(canvas);
+    this.redraw();
+    this.chart?.setZoomEnabled(options.wheel ?? false);
 
     await this.read();
-    this.draw(true);
+    this.feed();
   }
 
-  // Read again in place: what is drawn stays until the new layers come, and
-  // the range looked at is kept.
+  // Read again: the bars and what is drawn of them; the reader's drawings stay.
   async refresh(): Promise<void> {
     await this.read();
-    this.draw(false);
+    this.feed();
+    this.chart?.resetData();
   }
 
-  // Drawn again in the colours of the page — a colour scheme switched.
+  // Drawn again in the colours and the face of the page — a colour scheme, a
+  // theme switched.
   redraw(): void {
-    this.draw(false);
+    if (!this.chart) {
+      return;
+    }
+
+    this.chart.setStyles(this.styles());
   }
 
   destroy(): void {
-    this.chart?.remove();
-    this.chart = undefined;
-    this.candleSeries = undefined;
-    this.markers = undefined;
-    this.lines = [];
-    this.drawnListeners.clear();
+    if (this.chart) {
+      dispose(this.chart);
+    }
+    this.chart = null;
+  }
+
+  // A tool placed with the pointer: the library's (`segment`,
+  // `horizontalStraightLine`, `fibonacciLine`…) or the design system's
+  // (`tradingZone`). Drawn in the accent.
+  draw(tool: string): void {
+    const theme = this.theme();
+
+    this.chart?.createOverlay({
+      name: tool,
+      groupId: DRAWINGS,
+      extendData: { color: theme.accent },
+      styles: { line: { color: theme.accent }, polygon: { color: withAlpha(theme.accent, 0.16), borderColor: theme.accent } },
+    });
+  }
+
+  clearDrawings(): void {
+    this.chart?.removeOverlay({ groupId: DRAWINGS });
+  }
+
+  // An indicator on or off: on the prices when it reads as one (`MA`,
+  // `BOLL`, `DONCHIAN`), else in a pane of its own (`VOL`, `MACD`,
+  // `MA_DISTANCE`). Says whether it is on now.
+  indicator(name: string, onPrices: boolean): boolean {
+    if (!this.chart) {
+      return false;
+    }
+
+    if (this.chart.getIndicators({ name }).length > 0) {
+      this.chart.removeIndicator({ name });
+
+      return false;
+    }
+
+    this.chart.createIndicator(onPrices ? { name, paneId: CANDLE_PANE } : name, onPrices);
+
+    return true;
   }
 
   private canvas(): HTMLElement | null {
@@ -145,159 +147,193 @@ export default class MarketChart {
     this.layers = await readMarketChartLayers(this.app, this.options);
   }
 
-  // `fit`: the whole of the candles shown, on the first drawing; afterwards
-  // the range looked at stays where it was.
-  private draw(fit: boolean): void {
-    if (!this.chart) {
-      return;
-    }
-
+  // The bars handed to the library — the candles, or the first series as an
+  // area —, then the series beside them and the trades on them.
+  private feed(): void {
     const empty = this.el.querySelector<HTMLElement>('.market-chart--empty');
     const canvas = this.canvas();
-    // A chart of series alone — an account's worth, with no market under it —
-    // is drawn as well as one of candles.
-    const nothing = this.layers.candles.length === 0 && this.layers.series.length === 0;
+    const base = this.layers.candles.length ? null : (this.layers.series.find((item) => item.pane === 0) ?? this.layers.series[0] ?? null);
+    const nothing = !this.layers.candles.length && !base;
 
     if (empty && canvas) {
       empty.hidden = !nothing;
       canvas.hidden = nothing;
     }
 
-    if (nothing) {
+    if (!this.chart || nothing) {
       return;
     }
 
     const theme = this.theme();
-    this.chart.applyOptions({
-      layout: {
-        background: { type: ColorType.Solid, color: theme.surface },
-        textColor: theme.text,
-        fontFamily: theme.font,
-        panes: { separatorColor: theme.line, separatorHoverColor: theme.line },
+    const bars = base ? base.points.map((point) => ({ timestamp: point.time * 1000, open: point.value, high: point.value, low: point.value, close: point.value })) : this.candleBars();
+    const times = bars.map((bar) => bar.timestamp / 1000);
+
+    this.chart.setStyles({
+      candle: base
+        ? { type: 'area', area: { lineColor: this.seriesColor(base, theme), backgroundColor: [{ offset: 0, color: withAlpha(this.seriesColor(base, theme), 0.02) }, { offset: 1, color: withAlpha(this.seriesColor(base, theme), 0.18) }] }, tooltip: { showRule: 'none' } }
+        : { type: 'candle_solid', tooltip: { showRule: 'always' } },
+    } as DeepPartial<Styles>);
+    this.chart.setSymbol({ ticker: this.options.scope ?? this.options.source, pricePrecision: precisionOf(bars.map((bar) => bar.close)) });
+    this.chart.setPeriod(PERIODS[this.options.timeframe ?? ''] ?? periodOf(times));
+    this.chart.setDataLoader({
+      // The whole history at once: the api serves a period, not pages of it.
+      getBars: ({ type, callback }) => {
+        callback(type === 'init' ? bars : [], false);
+
+        if (type === 'init') {
+          this.drawSeries(theme);
+          this.mark();
+        }
       },
-      grid: { vertLines: { color: theme.line }, horzLines: { color: theme.line } },
-      crosshair: { mode: CrosshairMode.Normal },
-      rightPriceScale: { borderColor: theme.line },
-      // Down to a tenth of a pixel a candle: the whole of thousands of them
-      // fits the width when the chart opens, and zooming in shows them apart.
-      timeScale: { borderColor: theme.line, timeVisible: true, secondsVisible: false, minBarSpacing: 0.1 },
     });
-
-    this.drawCandles(theme);
-    this.drawSeries(theme);
-
-    if (fit) {
-      this.chart.timeScale().fitContent();
-    }
-
-    this.drawnListeners.forEach((listener) => listener(this));
   }
 
-  private drawCandles(theme: MarketChartTheme): void {
-    if (this.layers.candles.length === 0 && !this.candleSeries) {
+  private candleBars(): KLineData[] {
+    return this.layers.candles.map((candle) => ({
+      timestamp: candle.time * 1000,
+      open: candle.open,
+      high: candle.high,
+      low: candle.low,
+      close: candle.close,
+      volume: candle.volume ?? undefined,
+    }));
+  }
+
+  // Each series a line named in the pane's legend: on the prices for pane 0,
+  // else in a pane of its own — the series of a same pane sharing it.
+  private drawSeries(theme: Theme): void {
+    if (!this.chart) {
       return;
     }
 
-    this.candleSeries ??= this.chart!.addSeries(CandlestickSeries, {}, 0);
-    this.candleSeries.applyOptions({
-      upColor: theme.up,
-      downColor: theme.down,
-      borderVisible: false,
-      wickUpColor: theme.up,
-      wickDownColor: theme.down,
+    this.chart.removeIndicator({ name: SERIES_INDICATOR });
+    this.chart.removeIndicator({ name: SERIES_PRICE_INDICATOR });
+
+    this.layers.series.forEach((item, index) => {
+      const onPrices = item.pane === 0;
+
+      this.chart!.createIndicator({
+        name: onPrices ? SERIES_PRICE_INDICATOR : SERIES_INDICATOR,
+        id: `series-${item.key}`,
+        shortName: item.name,
+        paneId: onPrices ? CANDLE_PANE : `series_pane_${item.pane}`,
+        extendData: Object.fromEntries(item.points.map((point) => [point.time * 1000, point.value])),
+        styles: { lines: [{ color: this.seriesColor(item, theme, index), size: 2 }] },
+      }, true);
     });
-    // The bars alone: their volume is drawn by none of its series.
-    this.candleSeries.setData(this.layers.candles.map(({ volume, ...candle }) => candle));
+  }
 
-    // A buy below its candle pointing up, a sell above it pointing down; one
-    // closing a trade coloured by what the trade made.
-    const markers: SeriesMarker<Time>[] = this.layers.markers.map((marker) => ({
-      time: marker.time,
-      position: marker.side === 'buy' ? 'belowBar' : 'aboveBar',
-      shape: marker.side === 'buy' ? 'arrowUp' : 'arrowDown',
-      color: marker.pnl === null ? theme.accent : (marker.pnl >= 0 ? theme.up : theme.down),
-      text: marker.label ?? this.words[marker.side],
+  // The trades, each an annotation on its bar, worded by its side or label.
+  private mark(): void {
+    this.chart?.removeOverlay({ groupId: MARKERS });
+    this.layers.markers.forEach((marker) => this.chart?.createOverlay({
+      name: 'simpleAnnotation',
+      groupId: MARKERS,
+      lock: true,
+      points: [{ timestamp: marker.time * 1000, value: marker.price }],
+      extendData: marker.label ?? this.words[marker.side],
     }));
-
-    if (this.markers) {
-      this.markers.setMarkers(markers);
-    } else {
-      this.markers = createSeriesMarkers(this.candleSeries, markers);
-    }
   }
 
-  // The series drawn along, drawn again whole: few, and their panes may change.
-  // Named in the legend, not on the chart: a name over the plot hides the very
-  // line it names; the axis keeps each one's last value, in its colour.
-  private drawSeries(theme: MarketChartTheme): void {
-    this.lines.forEach((line) => this.chart!.removeSeries(line));
-    this.lines = this.layers.series.map((item, index) => {
-      const line = this.chart!.addSeries(LineSeries, {
-        color: this.seriesColor(item, index, theme),
-        lineWidth: 2,
-        priceLineVisible: false,
-      }, item.pane);
-      line.setData(item.points);
-
-      return line;
-    });
-
-    // The candles keep most of the height; the panes beneath share the rest.
-    const panes = this.chart!.panes();
-
-    if (panes.length > 1) {
-      panes[0].setStretchFactor(PRICE_PANE_STRETCH);
-      panes.slice(1).forEach((pane) => pane.setStretchFactor((1 - PRICE_PANE_STRETCH) / (panes.length - 1)));
-    }
-
-    this.writeLegend(theme);
-  }
-
-  private writeLegend(theme: MarketChartTheme): void {
-    const legend = this.el.querySelector<HTMLElement>('.market-chart--legend');
-
-    if (!legend) {
-      return;
-    }
-
-    legend.replaceChildren(...this.layers.series.map((item) => {
-      const entry = document.createElement('li');
-      entry.className = 'market-chart--legend-item';
-      entry.style.setProperty('--market-chart-series-color', this.seriesColor(item, this.layers.series.indexOf(item), theme));
-      entry.textContent = item.name;
-
-      return entry;
-    }));
-    legend.hidden = this.layers.series.length === 0;
-  }
-
-  private theme(): MarketChartTheme {
+  private theme(): Theme {
     const style = getComputedStyle(this.el);
     const read = (name: string, fallback: string) => style.getPropertyValue(name).trim() || fallback;
 
     return {
-      text: read('--text-color-muted', '#666666'),
-      line: read('--border-color-discreet', '#e5e5e5'),
-      surface: read('--surface-3', '#ffffff'),
-      font: read('--font-family-base', 'sans-serif'),
+      text: read('--text-color-muted', '#888888'),
+      line: read('--border-color-discreet', '#333333'),
       accent: read('--accent-9', '#6366f1'),
       up: read('--success-9', '#22c55e'),
       down: read('--error-9', '#ef4444'),
+      // The face the page writes in, as its theme sets it: a canvas cannot
+      // inherit one, so it is read and handed over, again on each redrawing.
+      font: style.fontFamily || 'sans-serif',
     };
+  }
+
+  // The roles of the design system, as the library names its colours; every
+  // text of the library in the page's face, whatever its default.
+  private styles(): DeepPartial<Styles> {
+    const theme = this.theme();
+    const axis = { axisLine: { color: theme.line }, tickLine: { color: theme.line }, tickText: { color: theme.text } };
+    const styles = {
+      grid: { horizontal: { color: theme.line }, vertical: { color: theme.line } },
+      candle: {
+        bar: {
+          upColor: theme.up,
+          downColor: theme.down,
+          noChangeColor: theme.text,
+          upBorderColor: theme.up,
+          downBorderColor: theme.down,
+          noChangeBorderColor: theme.text,
+          upWickColor: theme.up,
+          downWickColor: theme.down,
+          noChangeWickColor: theme.text,
+        },
+        priceMark: { last: { upColor: theme.up, downColor: theme.down, noChangeColor: theme.text } },
+        tooltip: { title: { color: theme.text }, legend: { color: theme.text } },
+      },
+      indicator: { tooltip: { title: { color: theme.text }, legend: { color: theme.text } } },
+      xAxis: axis,
+      yAxis: axis,
+      separator: { color: theme.line },
+    };
+
+    return withFamily(this.chart?.getStyles() ?? {}, theme.font, styles) as DeepPartial<Styles>;
   }
 
   // Its own colour where its provider gives one; else the next of the
   // categories, in the order of the series: no two lines alike by default.
-  private seriesColor(item: Series, index: number, theme: MarketChartTheme): string {
-    if (item.color) {
-      return this.categoryColor(item.color, theme);
-    }
+  private seriesColor(item: Series, theme: Theme, index: number = this.layers.series.indexOf(item)): string {
+    const style = getComputedStyle(this.el);
     const unnamed = this.layers.series.slice(0, index).filter((other) => !other.color).length;
+    const name = item.color ?? SERIES_CATEGORIES[unnamed % SERIES_CATEGORIES.length];
 
-    return this.categoryColor(SERIES_CATEGORIES[unnamed % SERIES_CATEGORIES.length], theme);
+    return style.getPropertyValue(`--cat-${name}-9`).trim() || theme.accent;
   }
+}
 
-  private categoryColor(name: string, theme: MarketChartTheme): string {
-    return getComputedStyle(this.el).getPropertyValue(`--cat-${name}-9`).trim() || theme.accent;
-  }
+// Every text family of the library's styles (`family`, `textFamily`) set to
+// the page's, over what the chart already holds; the colours given merged in.
+function withFamily(current: any, family: string, overrides: any): any {
+  const walk = (node: any, override: any): any => {
+    if (Array.isArray(node)) {
+      return node.map((item, index) => walk(item, override?.[index]));
+    }
+
+    if (!node || typeof node !== 'object') {
+      return override !== undefined ? override : node;
+    }
+
+    const result: any = {};
+    const keys = new Set([...Object.keys(node), ...Object.keys(override ?? {})]);
+
+    keys.forEach((key) => {
+      if (key === 'family' || key === 'textFamily') {
+        result[key] = family;
+      } else {
+        result[key] = walk(node[key], override?.[key]);
+      }
+    });
+
+    return result;
+  };
+
+  return walk(current, overrides);
+}
+
+// As many decimals as the prices show, at most eight.
+function precisionOf(prices: number[]): number {
+  return Math.min(8, Math.max(0, ...prices.slice(-50).map((price) => (String(price).split('.')[1] ?? '').length)));
+}
+
+// The width of the bars read from their times, when the page names none.
+function periodOf(times: number[]): Period {
+  const seconds = times.length > 1 ? times[1] - times[0] : 86400;
+
+  if (seconds % 604800 === 0) return { type: 'week', span: seconds / 604800 };
+  if (seconds % 86400 === 0) return { type: 'day', span: seconds / 86400 };
+  if (seconds % 3600 === 0) return { type: 'hour', span: seconds / 3600 };
+
+  return { type: 'minute', span: Math.max(1, Math.round(seconds / 60)) };
 }

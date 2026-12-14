@@ -1,4 +1,4 @@
-{#- A market chart, drawn by market-chart.ts with Lightweight Charts: candles,
+{#- A market chart, drawn by market-chart.ts with KLineCharts: candles,
     the trades marked on them, the series drawn along — each read from the api.
     Given a `title`, drawn in a card so titled; `fill`, as high as what holds
     it — a zone. -#}
@@ -11,7 +11,7 @@
 {%- endif -%}
 <div class="market-chart{{ fill|default(false) ? ' market-chart--fill' }}{% if class|default(null) %} {{ class }}{% endif %}"
      {%- if height|default(null) %} style="--market-chart-height: {{ height }}"{% endif %}>
-    {#- The reader's tools over the chart (`tools`, KLineCharts): drawings
+    {#- The reader's tools over the chart (`tools`): drawings
         placed with the pointer, then indicators switched on and off. -#}
     {%- if tools|default(false) -%}
         <div class="toolbar toolbar--compact market-chart--tools" role="toolbar" aria-label="{{ '@component::tools.label' | trans }}">
@@ -28,8 +28,6 @@
             </div>
         </div>
     {%- endif -%}
-    {#- The series drawn along, by name and colour, written by market-chart.ts. -#}
-    <ul class="market-chart--legend" hidden></ul>
     <div class="market-chart--canvas"
          role="img"
          aria-label="{{ label|default(null) ?: '@component::label' | trans }}"

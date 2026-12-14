@@ -1,9 +1,10 @@
-import type { UTCTimestamp } from 'lightweight-charts';
+// Seconds since the epoch, UTC: the time of a bar, of a point, of a trade.
+export type UTCTimestamp = number;
 
 // The three layers of a market chart, read from the api as any list of
 // entities is read — through the repositories generated from Candle,
-// TradeMarker and TimeSeriesPoint, which know their endpoints —, whatever
-// library draws them (MarketChart, KLineMarketChart). A failure is thrown,
+// TradeMarker and TimeSeriesPoint, which know their endpoints — for
+// MarketChart to draw. A failure is thrown,
 // not drawn as an empty chart.
 
 export type MarketChartSource = {
@@ -86,7 +87,7 @@ function seriesOf(points: any[]): Series[] {
   return [...series.values()].map((item) => ({ ...item, points: ascending(item.points) }));
 }
 
-// In strictly increasing time, as both libraries require: the last of
+// In strictly increasing time, as the chart requires: the last of
 // two values at the same time kept.
 function ascending<T extends { time: UTCTimestamp }>(items: T[]): T[] {
   const byTime = new Map<number, T>();

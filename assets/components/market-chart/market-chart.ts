@@ -2,7 +2,6 @@ import Component from '@wexample/symfony-loader/js/Class/Component';
 import LazyActivationMixin from '@wexample/symfony-loader/js/Class/Mixins/LazyActivationMixin';
 import { AssetsServiceEvents } from '@wexample/symfony-loader/js/Services/AssetsService';
 import MarketChart, { type MarketChartSource } from '../../js/Class/MarketChart';
-import KLineMarketChart from '../../js/Class/KLineMarketChart';
 
 type MarketChartOptions = MarketChartSource & {
   lazy: boolean;
@@ -10,8 +9,6 @@ type MarketChartOptions = MarketChartSource & {
   refresh: string[];
   // As high as what holds it: the wheel then zooms it.
   fill: boolean;
-  // The library drawing it.
-  engine: 'lightweight' | 'klinecharts';
 };
 
 // The twig twin of the market chart (market_chart(), MarketChartExtension):
@@ -21,7 +18,7 @@ export default class extends Component {
   // Given by market_chart(), merged in by the loader.
   declare public options: MarketChartOptions;
 
-  public chart?: MarketChart | KLineMarketChart;
+  public chart?: MarketChart;
 
   // A chart is a library to start: it waits to be seen (`lazy: false` on a
   // call to draw it at once, at the top of a page).
@@ -40,9 +37,7 @@ export default class extends Component {
     }
 
     const words = { buy: 'Buy', sell: 'Sell', ...JSON.parse(canvas.dataset.words || '{}') };
-    this.chart = this.options.engine === 'klinecharts'
-      ? new KLineMarketChart(this.el, this.app, this.options, words)
-      : new MarketChart(this.el, this.app, this.options, words);
+    this.chart = new MarketChart(this.el, this.app, this.options, words);
     this.el.querySelector('.market-chart--tools')?.addEventListener('click', this.onTool);
     // A colour scheme, a palette or a skin switched: drawn again in its colours.
     this.app.services.events.listen(AssetsServiceEvents.USAGE_CHANGE, this.onUsageChange);
@@ -68,7 +63,7 @@ export default class extends Component {
     const button = (event.target as HTMLElement).closest<HTMLElement>('button');
     const chart = this.chart;
 
-    if (!button || !(chart instanceof KLineMarketChart)) {
+    if (!button || !chart) {
       return;
     }
 

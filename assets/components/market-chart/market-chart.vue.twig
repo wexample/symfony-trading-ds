@@ -2,10 +2,9 @@
 
 {%- block vue_body -%}
     {#- The vue twin of market-chart.html.twig: the same pieces, which
-        MarketChart fills — the legend of the series, the canvas, the
-        placeholder when there is nothing to draw. -#}
+        MarketChart fills — the canvas, the placeholder when there is
+        nothing to draw. -#}
     <div class="market-chart" :class="{ 'market-chart--fill': fill }">
-        <ul class="market-chart--legend" hidden></ul>
         <div class="market-chart--canvas" role="img" :aria-label="label || trans('@vue::label')"></div>
         <div class="market-chart--empty" hidden>
             <span class="market-chart--empty-icon" aria-hidden="true">{{ icon('ph:bold/chart-line') }}</span>

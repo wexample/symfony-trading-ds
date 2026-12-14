@@ -8,7 +8,7 @@ use Wexample\SymfonyDesignSystem\Twig\AbstractTemplateExtension;
 
 /**
  * - `market_chart(source, { scope, timeframe, title, label, height, fill, lazy, refresh })`: a
- *   market's candles drawn by Lightweight Charts, the trades marked on them
+ *   market's candles drawn by KLineCharts, the trades marked on them
  *   and the series drawn along, all three read from the api as the layers of
  *   the market chart `source` (symfony-trading's MarketChartProviderInterface).
  */
@@ -37,7 +37,7 @@ class MarketChartExtension extends AbstractTemplateExtension
                             'class' => $options['class'] ?? null,
                             // As high as what holds it — a zone —, no card round it.
                             'fill' => (bool) ($options['fill'] ?? false),
-                            // The tools and indicators of the reader over the chart (KLineCharts only).
+                            // The tools and indicators of the reader over the chart.
                             'tools' => (bool) ($options['tools'] ?? false),
                         ],
                         [
@@ -52,10 +52,6 @@ class MarketChartExtension extends AbstractTemplateExtension
                             'refresh' => array_values((array) ($options['refresh'] ?? [])),
                             // Filling its frame, the wheel zooms it: nothing to scroll under it.
                             'fill' => (bool) ($options['fill'] ?? false),
-                            // The library drawing it: `lightweight` (Lightweight Charts, the
-                            // default) or `klinecharts` (KLineCharts, on trial: its tools and
-                            // indicators, candles and trades only).
-                            'engine' => 'klinecharts' === ($options['engine'] ?? null) ? 'klinecharts' : 'lightweight',
                         ]
                     );
                 },

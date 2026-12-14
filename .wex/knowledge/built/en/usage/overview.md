@@ -1,6 +1,6 @@
 ## What this package holds
 
-The drawing side of `symfony-trading`: the market chart, drawn by [Lightweight Charts](https://github.com/tradingview/lightweight-charts) (TradingView, Apache 2.0) from the three layers a `MarketChartProviderInterface` serves. Analytical charts — a heatmap, a distribution — stay with ECharts in `symfony-charts-ds`: each library on its own ground.
+The drawing side of `symfony-trading`: the market chart, drawn by [KLineCharts](https://github.com/klinecharts/KLineChart) (Apache 2.0, no mark of its own on the chart) from the three layers a `MarketChartProviderInterface` serves. Analytical charts — a heatmap, a distribution — stay with ECharts in `symfony-charts-ds`: each library on its own ground.
 
 ## A market chart
 
@@ -22,12 +22,13 @@ The drawing side of `symfony-trading`: the market chart, drawn by [Lightweight C
 | `lazy` | false to draw at once rather than when scrolled to |
 | `refresh` | the events of the page after which its layers are read again |
 | `fill` | as high as what holds it — a zone, a `page--fill` —, no card round it; the wheel then zooms it |
+| `tools` | a bar over the chart, at its top right: drawings placed with the pointer — line, horizontal level, Fibonacci, zone —, the drawings cleared, indicators switched on and off — MA, Donchian, volume, distance to the average |
 
 The component reads the candles, the trade markers and the series points through their generated repositories, in parallel: the app's api client must register `symfony-trading`'s `generatedRepositories` and `generatedEntitySchemas`.
 
-Colours come from the roles of the design system — the candles and closing markers in `--success-9` / `--error-9`, an opening marker and a series without colour in the accent, a series with one in its `--cat-<name>-9` — and follow a switch of colour scheme. The series drawn along are named in a legend over the drawing, at its top left, the pointer passing through it. A chart of series alone — an account's worth, no market under it — is drawn as well: the provider answers no candle, its series stand in pane 0.
+Colours come from the roles of the design system — the candles and closing markers in `--success-9` / `--error-9`, an opening marker and a series without colour in the accent, a series with one in its `--cat-<name>-9` — and follow a switch of colour scheme. Every text of the chart is in the page's face — its computed `font-family`, read again on each redrawing: a canvas inherits none, and the library's own default is no face a system has. The series drawn along are named, with their value under the pointer, at the head of their pane. A chart of series alone — an account's worth, no market under it — draws its first series of pane 0 as an area where the candles would be, the others as lines beside it.
 
-Its engine is `MarketChart` (`js/Class/MarketChart.ts`), shared by the twig component and its vue twin (`<market-chart source scope timeframe :fill>`, emitting `drawn`). It exposes the library's chart (`api`), the candles' series (`candles`) and `onDrawn(listener)`, called after each drawing: what a page draws of its own — a zone over the prices, an indicator, a drawing tool — goes through Lightweight Charts' plugins there (primitives on a series or a pane, custom series).
+Its engine is `MarketChart` (`js/Class/MarketChart.ts`), shared by the twig component and its vue twin (`<market-chart source scope timeframe :fill>`, emitting `drawn`). It exposes the library's chart (`api`), `draw(tool)`, `clearDrawings()` and `indicator(name, onPrices)`. What a page draws of its own goes through the library's extension points, the way `js/KLine/tradingExtensions.ts` adds the package's: `registerOverlay` for a tool placed with the pointer — its points, its handles and its dragging the library's (`tradingZone`, a ground between two corners) —, `registerIndicator` for one computed from the bars, on the prices (`series: 'price'`, `DONCHIAN`) or in a pane of its own (`MA_DISTANCE`). A provider's series are drawn the same way, as indicators reading their values by timestamp (`MARKET_SERIES`).
 
 ## A table of markets
 
@@ -42,4 +43,4 @@ Its engine is `MarketChart` (`js/Class/MarketChart.ts`), shared by the twig comp
 
 ## Installing
 
-The app depends on `lightweight-charts` (`^5`), which the component imports: `yarn add lightweight-charts`. Its attribution logo is off (`attributionLogo: false`): the application credits the library where its users read it — a link to https://www.tradingview.com/, in a footer —, as its licence then asks.
+The app depends on `klinecharts` (`^10`), which the component imports: `yarn add klinecharts`. Lightweight Charts drew it before; it was left for KLineCharts, whose tools come with their handling — placing, handles, dragging — and whose indicators register as easily as its drawings.
