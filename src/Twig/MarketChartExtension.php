@@ -11,6 +11,9 @@ use Wexample\SymfonyDesignSystem\Twig\AbstractTemplateExtension;
  *   market's candles drawn by KLineCharts, the trades marked on them
  *   and the series drawn along, all three read from the api as the layers of
  *   the market chart `source` (symfony-trading's MarketChartProviderInterface).
+ * - `market_chart_tools(for, { timeframe, timeframes, tools, indicators, class })`:
+ *   the bar of its tools drawn where the page wants it — its own bar —,
+ *   acting in place on the chart whose `id` is `for`.
  */
 class MarketChartExtension extends AbstractTemplateExtension
 {
@@ -47,6 +50,9 @@ class MarketChartExtension extends AbstractTemplateExtension
                             // read again in place, the drawings and indicators kept.
                             'timeframes' => array_values((array) ($options['timeframes'] ?? [])),
                             'timeframe' => $options['timeframe'] ?? null,
+                            // What a bar of tools drawn elsewhere — the page's —
+                            // names it by (market_chart_tools()).
+                            'id' => $options['id'] ?? null,
                         ],
                         [
                             'source' => $source,
@@ -60,6 +66,33 @@ class MarketChartExtension extends AbstractTemplateExtension
                             'refresh' => array_values((array) ($options['refresh'] ?? [])),
                             // Filling its frame, the wheel zooms it: nothing to scroll under it.
                             'fill' => (bool) ($options['fill'] ?? false),
+                        ]
+                    );
+                },
+                self::TEMPLATE_FUNCTION_OPTIONS
+            ),
+            new TwigFunction(
+                'market_chart_tools',
+                function (
+                    Environment $twig,
+                    $context,
+                    ?string $for,
+                    array $options = []
+                ): string {
+                    return $this->renderComponent(
+                        $twig,
+                        $context,
+                        '@WexampleSymfonyTradingDsBundle/components/market-chart-tools',
+                        [
+                            // The chart it acts on, by its `id`; none when the
+                            // chart draws it over itself.
+                            'for' => $for,
+                            'timeframe' => $options['timeframe'] ?? null,
+                            'timeframes' => array_values((array) ($options['timeframes'] ?? [])),
+                            'tools' => (bool) ($options['tools'] ?? false),
+                            'indicators' => (bool) ($options['indicators'] ?? false),
+                            'floating' => (bool) ($options['floating'] ?? false),
+                            'class' => $options['class'] ?? null,
                         ]
                     );
                 },

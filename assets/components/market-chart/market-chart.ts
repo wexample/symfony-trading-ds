@@ -38,7 +38,7 @@ export default class extends Component {
 
     const words = { buy: 'Buy', sell: 'Sell', ...JSON.parse(canvas.dataset.words || '{}') };
     this.chart = new MarketChart(this.el, this.app, this.options, words);
-    this.el.querySelector('.market-chart--tools')?.addEventListener('click', this.onTool);
+    this.toolbars().forEach((bar) => bar.addEventListener('click', this.onTool));
     // A colour scheme, a palette or a skin switched: drawn again in its colours.
     this.app.services.events.listen(AssetsServiceEvents.USAGE_CHANGE, this.onUsageChange);
     this.options.refresh?.forEach((event) => this.app.services.events.listen(event, this.onRefresh));
@@ -50,7 +50,7 @@ export default class extends Component {
   protected async deactivateListeners(): Promise<void> {
     this.app.services.events.forget(AssetsServiceEvents.USAGE_CHANGE, this.onUsageChange);
     this.options.refresh?.forEach((event) => this.app.services.events.forget(event, this.onRefresh));
-    this.el.querySelector('.market-chart--tools')?.removeEventListener('click', this.onTool);
+    this.toolbars().forEach((bar) => bar.removeEventListener('click', this.onTool));
     this.chart?.destroy();
     this.chart = undefined;
 
@@ -101,14 +101,14 @@ export default class extends Component {
     }
 
     // The menu's face says the width now drawn, its item checked alone.
-    this.el.querySelectorAll<HTMLElement>('[data-market-chart-timeframe]').forEach((item) => {
+    this.toolbars().flatMap((bar) => [...bar.querySelectorAll<HTMLElement>('[data-market-chart-timeframe]')]).forEach((item) => {
       const current = item.dataset.marketChartTimeframe === timeframe;
 
       item.classList.toggle('is-checked', current);
       item.setAttribute('aria-checked', current ? 'true' : 'false');
 
       if (current) {
-        const face = this.el.querySelector<HTMLElement>('.market-chart--timeframes .button-menu--label');
+        const face = item.closest('.market-chart--timeframes')?.querySelector<HTMLElement>('.button-menu--label');
 
         if (face) {
           face.textContent = item.querySelector('.button-menu--item-label')?.textContent ?? timeframe;
@@ -122,6 +122,18 @@ export default class extends Component {
     window.history.replaceState(window.history.state, '', url);
 
     await this.chart.setTimeframe(timeframe);
+  }
+
+  // Its bars of tools: the one over it, and those a page draws elsewhere —
+  // its own bar — naming it (`data-market-chart-for`, its `id`).
+  private toolbars(): HTMLElement[] {
+    const chart = this.el.matches('.market-chart') ? this.el : this.el.querySelector<HTMLElement>('.market-chart');
+    const id = chart?.dataset.marketChartId;
+
+    return [
+      ...this.el.querySelectorAll<HTMLElement>('.market-chart--tools'),
+      ...(id ? document.querySelectorAll<HTMLElement>(`[data-market-chart-for="${CSS.escape(id)}"]`) : []),
+    ];
   }
 
   private onUsageChange = (): void => {

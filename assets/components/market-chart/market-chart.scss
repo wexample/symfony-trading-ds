@@ -30,10 +30,10 @@
   }
 }
 
-// The reader's tools, over the chart at its top right, on a ground of the
-// surface: a bar of the design system floating where a trading screen has
-// its own.
-.market-chart--tools {
+// The reader's tools, over the chart at its top right when the chart draws
+// them (`floating`), on a ground of the surface; in a page's own bar, a bar
+// of the design system like any other.
+.market-chart--tools--floating {
   position: absolute;
   z-index: 3;
   top: var(--space-2);

@@ -26,6 +26,8 @@ The drawing side of `symfony-trading`: the market chart, drawn by [KLineCharts](
 | `tools` | a bar over the chart, at its top right: drawings placed with the pointer — line, horizontal level, Fibonacci, zone —, the drawings cleared |
 | `indicators` | with `tools`, the library's own indicators switched on and off in that bar — MA, Donchian, volume, distance to the average —; off by default, an application computing its own indicators would otherwise show two kinds no one tells apart |
 
+A page wanting the tools in its own bar rather than over the chart names the chart (`id`) and draws them there: `market_chart_tools(id, { timeframe, timeframes, tools, indicators })` — the same bar, acting in place on the chart it names (`data-market-chart-for`), the chart drawn without them.
+
 The component reads the candles, the trade markers and the series points through their generated repositories, in parallel: the app's api client must register `symfony-trading`'s `generatedRepositories` and `generatedEntitySchemas`.
 
 Colours come from the roles of the design system — the candles and closing markers in `--success-9` / `--error-9`, an opening marker and a series without colour in the accent, a series with one in its `--cat-<name>-9` — and follow a switch of colour scheme. Every text of the chart is in the page's face — its computed `font-family`, read again on each redrawing: a canvas inherits none, and the library's own default is no face a system has. The series drawn along are named, with their value under the pointer, at the head of their pane. A chart of series alone — an account's worth, no market under it — draws its first series of pane 0 as an area where the candles would be, the others as lines beside it.

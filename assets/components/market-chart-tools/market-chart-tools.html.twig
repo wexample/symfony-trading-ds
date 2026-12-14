@@ -1,0 +1,50 @@
+{#- The reader's tools for a market chart, one bar, each acting on the
+    chart in place: the width of the candles (`timeframes`), read again
+    without leaving the page; drawings placed with the pointer (`tools`);
+    then, asked for apart (`indicators`), the library's own indicators
+    switched on and off.
+
+    Over the chart when the chart draws it (`floating`); anywhere else — the
+    page's bar — when the page does, naming the chart it acts on (`for`, the
+    chart's `id`). -#}
+{%- set timeframes = timeframes|default([]) -%}
+{%- if tools|default(false) or timeframes is not empty -%}
+    <div class="toolbar toolbar--compact market-chart--tools{{ floating|default(false) ? ' market-chart--tools--floating' }}{% if class|default(null) %} {{ class }}{% endif %}"
+         role="toolbar"
+         aria-label="{{ '@component::tools.label' | trans }}"
+         {%- if for|default(null) %} data-market-chart-for="{{ for }}"{% endif %}>
+        {#- The width of the candles, a menu whose face says the one
+            drawn: a choice among a handful, read once and left — each a
+            link to the page in that width, which the chart takes in
+            place. -#}
+        {%- if timeframes is not empty -%}
+        <div class="toolbar--group market-chart--timeframes">
+            {{ button_menu('ph:bold/chart-bar', '@component::tools.timeframe' | trans, timeframes|map(width => {
+                label: ('@component::timeframe.' ~ width) | trans,
+                href: '?timeframe=' ~ width,
+                checked: width == timeframe,
+                attr: { 'data-market-chart-timeframe': width },
+            }), {
+                value: timeframe ? ('@component::timeframe.' ~ timeframe) | trans : null,
+                class: 'button--flat button--compact',
+                menu_align: floating|default(false) ? 'right' : 'left',
+            }) }}
+        </div>
+        {%- endif -%}
+        {%- if tools|default(false) -%}
+        <div class="toolbar--group">
+            {%- for tool, glyph in { segment: 'ph:bold/line-segment', horizontalStraightLine: 'ph:bold/arrows-horizontal', fibonacciLine: 'ph:bold/chart-line-up', tradingZone: 'ph:bold/rectangle' } -%}
+                {{ button(glyph, ('@component::tools.draw.' ~ tool) | trans, { icon_only: true, class: 'button--flat button--compact', 'data-market-chart-draw': tool }) }}
+            {%- endfor -%}
+            {{ button('ph:bold/eraser', '@component::tools.clear' | trans, { icon_only: true, class: 'button--flat button--compact', 'data-market-chart-clear': '1' }) }}
+        </div>
+        {%- endif -%}
+        {%- if tools|default(false) and indicators|default(false) -%}
+        <div class="toolbar--group">
+            {%- for indicator, on_prices in { MA: true, DONCHIAN: true, VOL: false, MA_DISTANCE: false } -%}
+                {{ button('ph:bold/function', ('@component::tools.indicator.' ~ indicator) | trans, { class: 'button--flat button--compact', pressed: false, 'data-market-chart-indicator': indicator, 'data-on-prices': on_prices ? '1' : '0' }) }}
+            {%- endfor -%}
+        </div>
+        {%- endif -%}
+    </div>
+{%- endif -%}
