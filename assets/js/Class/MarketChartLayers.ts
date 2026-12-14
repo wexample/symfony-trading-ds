@@ -12,13 +12,18 @@ export type MarketChartSource = {
   source: string;
   // What the chart is about, by its id, for the provider.
   scope?: string | null;
+  // The name it goes by in its legend — the market's, `BTC · hyperliquid` —;
+  // none, no title there: never the id of what it is about.
+  symbol?: string | null;
   // The width of its candles, for a provider offering several.
   timeframe?: string | null;
 };
 
 export type Candle = { time: UTCTimestamp; open: number; high: number; low: number; close: number; volume: number | null };
 
-export type Marker = { time: UTCTimestamp; side: 'buy' | 'sell'; price: number; pnl: number | null; label: string | null };
+// `trade` names the trade an order opens or closes: the two orders of one
+// trade share it.
+export type Marker = { time: UTCTimestamp; side: 'buy' | 'sell'; price: number; pnl: number | null; label: string | null; trade: string | null };
 
 export type Series = { key: string; name: string; pane: number; color: string | null; points: { time: UTCTimestamp; value: number }[] };
 
@@ -52,6 +57,7 @@ export async function readMarketChartLayers(app: any, options: MarketChartSource
         price: read(marker, 'price'),
         pnl: read(marker, 'pnl') ?? null,
         label: read(marker, 'label') ?? null,
+        trade: read(marker, 'trade') ?? null,
       }))
       .sort((first, second) => first.time - second.time),
     series: seriesOf(points),

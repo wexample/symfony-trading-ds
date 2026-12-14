@@ -9,6 +9,11 @@ import { registerIndicator, registerOverlay, type KLineData } from 'klinecharts'
 
 export type ZoneExtend = { color: string; label?: string | null };
 
+// A trade a provider marks (MarketChart): from its entry to its exit.
+export const TRADE_SPAN_OVERLAY = 'tradeSpan';
+
+export type TradeSpanExtend = { color: string };
+
 // A series a provider draws along the bars (MarketChart): its values by the
 // bar's timestamp, in `extendData`; on the prices or in a pane of its own.
 export const SERIES_INDICATOR = 'MARKET_SERIES';
@@ -55,6 +60,42 @@ export function registerTradingExtensions(): void {
           styles: { color, size: 12, backgroundColor: 'transparent' },
           ignoreEvent: true,
         }] : []),
+      ];
+    },
+  });
+
+  // A trade, from its entry to its exit — its two points, the orders
+  // filled —: a ground of the colour of what it made over the time it was
+  // held, between the two prices, and a dashed line from the one to the
+  // other. Drawn, not handled: no handle, no drag, no pointer.
+  registerOverlay<TradeSpanExtend>({
+    name: TRADE_SPAN_OVERLAY,
+    totalStep: 3,
+    lock: true,
+    needDefaultPointFigure: false,
+    needDefaultXAxisFigure: false,
+    needDefaultYAxisFigure: false,
+    createPointFigures: ({ overlay, coordinates }) => {
+      if (coordinates.length < 2) {
+        return [];
+      }
+
+      const [entry, exit] = coordinates;
+      const color = overlay.extendData?.color ?? '#6366f1';
+
+      return [
+        {
+          type: 'rect',
+          attrs: { x: Math.min(entry.x, exit.x), y: Math.min(entry.y, exit.y), width: Math.max(1, Math.abs(exit.x - entry.x)), height: Math.max(1, Math.abs(exit.y - entry.y)) },
+          styles: { style: 'fill', color: withAlpha(color, 0.14) },
+          ignoreEvent: true,
+        },
+        {
+          type: 'line',
+          attrs: { coordinates: [entry, exit] },
+          styles: { style: 'dashed', color, size: 1, dashedValue: [4, 3] },
+          ignoreEvent: true,
+        },
       ];
     },
   });

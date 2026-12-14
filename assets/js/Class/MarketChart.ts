@@ -1,6 +1,6 @@
 import { dispose, init, type Chart, type DeepPartial, type KLineData, type Period, type Styles } from 'klinecharts';
-import { readMarketChartLayers, type Layers, type MarketChartSource, type Series } from './MarketChartLayers';
-import { registerTradingExtensions, withAlpha, SERIES_INDICATOR, SERIES_PRICE_INDICATOR } from '../KLine/tradingExtensions';
+import { readMarketChartLayers, type Layers, type Marker, type MarketChartSource, type Series } from './MarketChartLayers';
+import { registerTradingExtensions, withAlpha, SERIES_INDICATOR, SERIES_PRICE_INDICATOR, TRADE_SPAN_OVERLAY } from '../KLine/tradingExtensions';
 
 export type { MarketChartSource };
 
@@ -184,7 +184,9 @@ export default class MarketChart {
         ? { type: 'area', area: { lineColor: this.seriesColor(base, theme), backgroundColor: [{ offset: 0, color: withAlpha(this.seriesColor(base, theme), 0.02) }, { offset: 1, color: withAlpha(this.seriesColor(base, theme), 0.18) }] }, tooltip: { showRule: 'none' } }
         : { type: 'candle_solid', tooltip: { showRule: 'always' } },
     } as DeepPartial<Styles>);
-    this.chart.setSymbol({ ticker: this.options.scope ?? this.options.source, pricePrecision: precisionOf(bars.map((bar) => bar.close)) });
+    // Its legend titled by the name given it, and untitled without one.
+    this.chart.setStyles({ candle: { tooltip: { title: { show: Boolean(this.options.symbol) } } } } as DeepPartial<Styles>);
+    this.chart.setSymbol({ ticker: this.options.symbol ?? '', pricePrecision: precisionOf(bars.map((bar) => bar.close)) });
     this.chart.setPeriod(PERIODS[this.options.timeframe ?? ''] ?? periodOf(times));
     this.chart.setDataLoader({
       // The whole history at once: the api serves a period, not pages of it.
@@ -234,16 +236,44 @@ export default class MarketChart {
     });
   }
 
-  // The trades, each an annotation on its bar, worded by its side or label.
+  // The orders, each an annotation on its bar, worded by its side or label:
+  // one closing a trade in the colour of what it made, any other in the
+  // accent. A trade whose two orders are known (`trade`) drawn between them
+  // first, under the annotations, in the colour of its closing one.
   private mark(): void {
-    this.chart?.removeOverlay({ groupId: MARKERS });
-    this.layers.markers.forEach((marker) => this.chart?.createOverlay({
-      name: 'simpleAnnotation',
+    if (!this.chart) {
+      return;
+    }
+
+    const theme = this.theme();
+    const colorOf = (marker: Marker) => (marker.pnl === null ? theme.accent : marker.pnl >= 0 ? theme.up : theme.down);
+
+    this.chart.removeOverlay({ groupId: MARKERS });
+
+    tradesOf(this.layers.markers).forEach(([entry, exit]) => this.chart?.createOverlay({
+      name: TRADE_SPAN_OVERLAY,
       groupId: MARKERS,
       lock: true,
-      points: [{ timestamp: marker.time * 1000, value: marker.price }],
-      extendData: marker.label ?? this.words[marker.side],
+      points: [entry, exit].map((marker) => ({ timestamp: marker.time * 1000, value: marker.price })),
+      extendData: { color: colorOf(exit) },
     }));
+
+    this.layers.markers.forEach((marker) => {
+      const color = colorOf(marker);
+
+      this.chart?.createOverlay({
+        name: 'simpleAnnotation',
+        groupId: MARKERS,
+        lock: true,
+        points: [{ timestamp: marker.time * 1000, value: marker.price }],
+        extendData: marker.label ?? this.words[marker.side],
+        styles: {
+          line: { color },
+          polygon: { color, borderColor: color },
+          text: { color: '#ffffff', backgroundColor: color, borderColor: color },
+        },
+      });
+    });
   }
 
   private theme(): Theme {
@@ -331,6 +361,26 @@ function withFamily(current: any, family: string, overrides: any): any {
   };
 
   return walk(current, overrides);
+}
+
+// The trades the markers close: for each name of trade, its first order
+// and its last, in time — a trade with one order known yet left out.
+function tradesOf(markers: Marker[]): [Marker, Marker][] {
+  const byTrade = new Map<string, Marker[]>();
+
+  markers.forEach((marker) => {
+    if (marker.trade !== null) {
+      byTrade.set(marker.trade, [...(byTrade.get(marker.trade) ?? []), marker]);
+    }
+  });
+
+  return [...byTrade.values()]
+    .filter((orders) => orders.length > 1)
+    .map((orders) => {
+      const sorted = [...orders].sort((first, second) => first.time - second.time);
+
+      return [sorted[0], sorted[sorted.length - 1]];
+    });
 }
 
 // As many decimals as the prices show, at most eight.
