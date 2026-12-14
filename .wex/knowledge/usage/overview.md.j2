@@ -33,12 +33,12 @@ Its engine is `MarketChart` (`js/Class/MarketChart.ts`), shared by the twig comp
 
 `market-table` (vue) is `symfony-trading`'s catalog as an entity table: searched by symbol and assets, narrowed by broker (`brokers`, `[{ value, label }]`, the filter shown from two), kind and listed — the listed ones only at first —, sorted and paged by the api, kept in the interface's state under `stateKey` (`markets`). `showUrl`, its `__id__` the market's id, makes the symbol lead to the application's page of it.
 
-```twig
+{% raw %}```twig
 {{ vue(render_pass, '@WexampleSymfonyTradingDsBundle/components/market-table', {
     brokers: brokers|map(broker => { value: broker, label: broker }),
     showUrl: path('market_show', { id: placeholder })|replace({ (placeholder): '__id__' }),
 }) }}
-```
+```{% endraw %}
 
 ## Installing
 
