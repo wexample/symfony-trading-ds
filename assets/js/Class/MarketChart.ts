@@ -26,6 +26,14 @@ import {
 // of its own, a tool drawing on the chart — goes through Lightweight Charts'
 // plugins, on the chart and the series it exposes (`api`, `candles`,
 // `onDrawn`): primitives attached to a series or a pane, custom series.
+//
+// Drawn without TradingView's logo on the chart (`attributionLogo: false`):
+// its licence then asks the application to credit it where its users read
+// it — a link to https://www.tradingview.com/, in the footer of a page
+// showing charts — and to keep its attribution notice in the code:
+//
+//   TradingView Lightweight Charts™
+//   Copyright (с) 2025 TradingView, Inc. https://www.tradingview.com/
 
 export type MarketChartSource = {
   // The market chart its layers are read as, from symfony-trading's endpoints.
@@ -113,6 +121,8 @@ export default class MarketChart {
 
     this.chart = createChart(canvas, {
       autoSize: true,
+      // Credited by the application instead (see above).
+      layout: { attributionLogo: false },
       handleScroll: { mouseWheel: options.wheel ?? false },
       handleScale: { mouseWheel: options.wheel ?? false },
     });
