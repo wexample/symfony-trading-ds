@@ -19,12 +19,20 @@
     {%- set timeframes = timeframes|default([]) -%}
     {%- if tools|default(false) or timeframes is not empty -%}
         <div class="toolbar toolbar--compact market-chart--tools" role="toolbar" aria-label="{{ '@component::tools.label' | trans }}">
+            {#- The widths are views of one chart: tabs, as the design
+                system picks a view among several — links to the same page
+                in that width, which the chart takes in place. -#}
             {%- if timeframes is not empty -%}
-            <div class="toolbar--group market-chart--timeframes" role="group" aria-label="{{ '@component::tools.timeframe' | trans }}">
-                {%- for width in timeframes -%}
-                    {{ button('ph:bold/chart-bar', ('@component::timeframe.' ~ width) | trans, { class: 'button--flat button--compact market-chart--timeframe', pressed: width == timeframe, 'data-market-chart-timeframe': width }) }}
-                {%- endfor -%}
-            </div>
+                {%- set timeframe_items -%}
+                    {%- for width in timeframes -%}
+                        {{ tab_item_link(('@component::timeframe.' ~ width) | trans, '?timeframe=' ~ width, { active: width == timeframe, attr: { 'data-market-chart-timeframe': width, 'aria-current': width == timeframe ? 'true' : null } }) }}
+                    {%- endfor -%}
+                {%- endset -%}
+                {{ component(render_pass, '@WexampleSymfonyDesignSystemBundle/components/tab', {}, {
+                    compact: true,
+                    class: 'market-chart--timeframes',
+                    slots: { body: timeframe_items },
+                }) }}
             {%- endif -%}
             {%- if tools|default(false) -%}
             <div class="toolbar--group">

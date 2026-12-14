@@ -61,16 +61,28 @@ export default class extends Component {
   // place, the drawings cleared, an indicator switched — its button saying
   // whether it is on.
   private onTool = (event: Event): void => {
-    const button = (event.target as HTMLElement).closest<HTMLElement>('button');
+    const target = event.target as HTMLElement;
+    const width = target.closest<HTMLElement>('[data-market-chart-timeframe]');
+    const button = target.closest<HTMLElement>('button');
     const chart = this.chart;
 
-    if (!button || !chart) {
+    if (!chart) {
       return;
     }
 
-    if (button.dataset.marketChartTimeframe) {
-      void this.pickTimeframe(button.dataset.marketChartTimeframe);
-    } else if (button.dataset.marketChartDraw) {
+    // A width: its link followed in place rather than by loading the page.
+    if (width) {
+      event.preventDefault();
+      void this.pickTimeframe(width.dataset.marketChartTimeframe!);
+
+      return;
+    }
+
+    if (!button) {
+      return;
+    }
+
+    if (button.dataset.marketChartDraw) {
       chart.draw(button.dataset.marketChartDraw);
     } else if (button.dataset.marketChartClear !== undefined) {
       chart.clearDrawings();
@@ -80,16 +92,23 @@ export default class extends Component {
     }
   };
 
-  // A width of the candles picked: read again in place, its button pressed
-  // alone, and the page's address saying it — a reload, a link shared, find
+  // A width of the candles picked: read again in place, its tab the current
+  // one, and the page's address saying it — a reload, a link shared, find
   // the same width.
   private async pickTimeframe(timeframe: string): Promise<void> {
     if (!this.chart || this.chart.timeframe === timeframe) {
       return;
     }
 
-    this.el.querySelectorAll<HTMLElement>('[data-market-chart-timeframe]').forEach((other) => {
-      other.setAttribute('aria-pressed', other.dataset.marketChartTimeframe === timeframe ? 'true' : 'false');
+    this.el.querySelectorAll<HTMLElement>('[data-market-chart-timeframe]').forEach((tab) => {
+      const current = tab.dataset.marketChartTimeframe === timeframe;
+
+      tab.classList.toggle('tabs--item--active', current);
+      if (current) {
+        tab.setAttribute('aria-current', 'true');
+      } else {
+        tab.removeAttribute('aria-current');
+      }
     });
 
     const url = new URL(window.location.href);
