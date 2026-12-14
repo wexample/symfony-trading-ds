@@ -92,7 +92,7 @@ export default class extends Component {
     }
   };
 
-  // A width of the candles picked: read again in place, its tab the current
+  // A width of the candles picked: read again in place, its item the checked
   // one, and the page's address saying it — a reload, a link shared, find
   // the same width.
   private async pickTimeframe(timeframe: string): Promise<void> {
@@ -100,16 +100,22 @@ export default class extends Component {
       return;
     }
 
-    this.el.querySelectorAll<HTMLElement>('[data-market-chart-timeframe]').forEach((tab) => {
-      const current = tab.dataset.marketChartTimeframe === timeframe;
+    // The menu's face says the width now drawn, its item checked alone.
+    this.el.querySelectorAll<HTMLElement>('[data-market-chart-timeframe]').forEach((item) => {
+      const current = item.dataset.marketChartTimeframe === timeframe;
 
-      tab.classList.toggle('tabs--item--active', current);
+      item.classList.toggle('is-checked', current);
+      item.setAttribute('aria-checked', current ? 'true' : 'false');
+
       if (current) {
-        tab.setAttribute('aria-current', 'true');
-      } else {
-        tab.removeAttribute('aria-current');
+        const face = this.el.querySelector<HTMLElement>('.market-chart--timeframes .button-menu--label');
+
+        if (face) {
+          face.textContent = item.querySelector('.button-menu--item-label')?.textContent ?? timeframe;
+        }
       }
     });
+
 
     const url = new URL(window.location.href);
     url.searchParams.set('timeframe', timeframe);

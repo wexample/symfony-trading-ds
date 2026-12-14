@@ -19,20 +19,23 @@
     {%- set timeframes = timeframes|default([]) -%}
     {%- if tools|default(false) or timeframes is not empty -%}
         <div class="toolbar toolbar--compact market-chart--tools" role="toolbar" aria-label="{{ '@component::tools.label' | trans }}">
-            {#- The widths are views of one chart: tabs, as the design
-                system picks a view among several — links to the same page
-                in that width, which the chart takes in place. -#}
+            {#- The width of the candles, a menu whose face says the one
+                drawn: a choice among a handful, read once and left — each a
+                link to the page in that width, which the chart takes in
+                place. -#}
             {%- if timeframes is not empty -%}
-                {%- set timeframe_items -%}
-                    {%- for width in timeframes -%}
-                        {{ tab_item_link(('@component::timeframe.' ~ width) | trans, '?timeframe=' ~ width, { active: width == timeframe, attr: { 'data-market-chart-timeframe': width, 'aria-current': width == timeframe ? 'true' : null } }) }}
-                    {%- endfor -%}
-                {%- endset -%}
-                {{ component(render_pass, '@WexampleSymfonyDesignSystemBundle/components/tab', {}, {
-                    compact: true,
-                    class: 'market-chart--timeframes',
-                    slots: { body: timeframe_items },
+            <div class="toolbar--group market-chart--timeframes">
+                {{ button_menu('ph:bold/chart-bar', '@component::tools.timeframe' | trans, timeframes|map(width => {
+                    label: ('@component::timeframe.' ~ width) | trans,
+                    href: '?timeframe=' ~ width,
+                    checked: width == timeframe,
+                    attr: { 'data-market-chart-timeframe': width },
+                }), {
+                    value: timeframe ? ('@component::timeframe.' ~ timeframe) | trans : null,
+                    class: 'button--flat button--compact',
+                    menu_align: 'right',
                 }) }}
+            </div>
             {%- endif -%}
             {%- if tools|default(false) -%}
             <div class="toolbar--group">

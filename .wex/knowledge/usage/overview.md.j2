@@ -16,7 +16,7 @@ The drawing side of `symfony-trading`: the market chart, drawn by [KLineCharts](
 |---|---|
 | `scope` | what the chart is about, by its id, sent to the provider |
 | `timeframe` | the width of the candles, for a provider offering several |
-| `timeframes` | the widths the reader picks among, as tabs at the head of the chart's bar: each a link to the page in that width, which the chart takes in place — read again without leaving the page, the drawings and indicators kept, the address saying the width (`?timeframe=`) |
+| `timeframes` | the widths the reader picks among, in a menu at the head of the chart's bar whose face says the one drawn: each a link to the page in that width, which the chart takes in place — read again without leaving the page, the drawings and indicators kept, the address saying the width (`?timeframe=`) |
 | `title` | drawn in a card so titled; none without it |
 | `label` | its words for whoever cannot see it; the title by default |
 | `height` | the height of the drawing, `28rem` by default (`--market-chart-height`) |
