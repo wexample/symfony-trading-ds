@@ -14,6 +14,8 @@ export default {
     // The market chart its layers are read as (symfony-trading's MarketChartProviderInterface).
     source: { type: String, required: true },
     scope: { type: String, default: null },
+    // The name its legend shows, the market's; none, no title there.
+    symbol: { type: String, default: null },
     timeframe: { type: String, default: null },
     // The events of the page after which its layers are read again.
     refresh: { type: Array, default: () => [] },
@@ -63,6 +65,7 @@ export default {
       this.chart = new MarketChart(this.$el, this.app, {
         source: this.source,
         scope: this.scope,
+        symbol: this.symbol,
         timeframe: this.timeframe,
       }, {
         buy: this.trans('@vue::word.buy'),

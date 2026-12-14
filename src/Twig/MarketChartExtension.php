@@ -7,7 +7,7 @@ use Twig\TwigFunction;
 use Wexample\SymfonyDesignSystem\Twig\AbstractTemplateExtension;
 
 /**
- * - `market_chart(source, { scope, timeframe, title, label, height, fill, tools, indicators, lazy, refresh })`: a
+ * - `market_chart(source, { scope, symbol, timeframe, title, label, height, fill, tools, indicators, lazy, refresh })`: a
  *   market's candles drawn by KLineCharts, the trades marked on them
  *   and the series drawn along, all three read from the api as the layers of
  *   the market chart `source` (symfony-trading's MarketChartProviderInterface).
@@ -58,6 +58,8 @@ class MarketChartExtension extends AbstractTemplateExtension
                             'source' => $source,
                             // What the chart is about, by its id, for the provider.
                             'scope' => isset($options['scope']) ? (string) $options['scope'] : null,
+                            // The name its legend shows, the market's; none, no title there.
+                            'symbol' => $options['symbol'] ?? null,
                             // The width of its candles, for a provider offering several.
                             'timeframe' => $options['timeframe'] ?? null,
                             // False to draw at once rather than when scrolled to.
