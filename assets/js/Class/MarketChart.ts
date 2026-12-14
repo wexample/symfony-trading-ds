@@ -51,7 +51,7 @@ export default class MarketChart {
   constructor(
     private readonly el: HTMLElement,
     private readonly app: any,
-    private readonly options: MarketChartSource,
+    private options: MarketChartSource,
     private readonly words: Record<'buy' | 'sell', string> = { buy: 'Buy', sell: 'Sell' },
   ) {}
 
@@ -83,6 +83,17 @@ export default class MarketChart {
     await this.read();
     this.feed();
     this.chart?.resetData();
+  }
+
+  // Another width of the candles, read again in place: the reader's
+  // drawings and the indicators stay — they stand in time and price.
+  async setTimeframe(timeframe: string): Promise<void> {
+    this.options = { ...this.options, timeframe };
+    await this.refresh();
+  }
+
+  get timeframe(): string | null {
+    return this.options.timeframe ?? null;
   }
 
   // Drawn again in the colours and the face of the page — a colour scheme, a

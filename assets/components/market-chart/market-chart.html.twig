@@ -11,18 +11,30 @@
 {%- endif -%}
 <div class="market-chart{{ fill|default(false) ? ' market-chart--fill' }}{% if class|default(null) %} {{ class }}{% endif %}"
      {%- if height|default(null) %} style="--market-chart-height: {{ height }}"{% endif %}>
-    {#- The reader's tools over the chart (`tools`): drawings placed with the
-        pointer; then, asked for apart (`indicators`), the library's own
-        indicators switched on and off. -#}
-    {%- if tools|default(false) -%}
+    {#- The reader's tools over the chart, one bar, each acting in place:
+        the width of the candles (`timeframes`), read again without leaving
+        the page; drawings placed with the pointer (`tools`); then, asked for
+        apart (`indicators`), the library's own indicators switched on and
+        off. -#}
+    {%- set timeframes = timeframes|default([]) -%}
+    {%- if tools|default(false) or timeframes is not empty -%}
         <div class="toolbar toolbar--compact market-chart--tools" role="toolbar" aria-label="{{ '@component::tools.label' | trans }}">
+            {%- if timeframes is not empty -%}
+            <div class="toolbar--group market-chart--timeframes" role="group" aria-label="{{ '@component::tools.timeframe' | trans }}">
+                {%- for width in timeframes -%}
+                    {{ button('ph:bold/chart-bar', ('@component::timeframe.' ~ width) | trans, { class: 'button--flat button--compact market-chart--timeframe', pressed: width == timeframe, 'data-market-chart-timeframe': width }) }}
+                {%- endfor -%}
+            </div>
+            {%- endif -%}
+            {%- if tools|default(false) -%}
             <div class="toolbar--group">
                 {%- for tool, glyph in { segment: 'ph:bold/line-segment', horizontalStraightLine: 'ph:bold/arrows-horizontal', fibonacciLine: 'ph:bold/chart-line-up', tradingZone: 'ph:bold/rectangle' } -%}
                     {{ button(glyph, ('@component::tools.draw.' ~ tool) | trans, { icon_only: true, class: 'button--flat button--compact', 'data-market-chart-draw': tool }) }}
                 {%- endfor -%}
                 {{ button('ph:bold/eraser', '@component::tools.clear' | trans, { icon_only: true, class: 'button--flat button--compact', 'data-market-chart-clear': '1' }) }}
             </div>
-            {%- if indicators|default(false) -%}
+            {%- endif -%}
+            {%- if tools|default(false) and indicators|default(false) -%}
             <div class="toolbar--group">
                 {%- for indicator, on_prices in { MA: true, DONCHIAN: true, VOL: false, MA_DISTANCE: false } -%}
                     {{ button('ph:bold/function', ('@component::tools.indicator.' ~ indicator) | trans, { class: 'button--flat button--compact', pressed: false, 'data-market-chart-indicator': indicator, 'data-on-prices': on_prices ? '1' : '0' }) }}

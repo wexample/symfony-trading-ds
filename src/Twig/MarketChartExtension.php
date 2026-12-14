@@ -43,6 +43,10 @@ class MarketChartExtension extends AbstractTemplateExtension
                             // asked for only, an application computing its own would show two
                             // kinds of lines no one tells apart.
                             'indicators' => (bool) ($options['indicators'] ?? false),
+                            // The widths of the candles the reader picks among, over the chart:
+                            // read again in place, the drawings and indicators kept.
+                            'timeframes' => array_values((array) ($options['timeframes'] ?? [])),
+                            'timeframe' => $options['timeframe'] ?? null,
                         ],
                         [
                             'source' => $source,

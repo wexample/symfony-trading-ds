@@ -1,7 +1,16 @@
 en:
   label: Market chart
+  timeframe:
+    1m: 1 min
+    5m: 5 min
+    15m: 15 min
+    1h: 1 h
+    4h: 4 h
+    1d: 1 d
+    1w: 1 wk
   tools:
     label: Drawing tools and indicators
+    timeframe: Width of the candles
     clear: Clear the drawings
     draw:
       segment: Line
@@ -20,8 +29,17 @@ en:
 
 fr:
   label: Graphique de marché
+  timeframe:
+    1m: 1 min
+    5m: 5 min
+    15m: 15 min
+    1h: 1 h
+    4h: 4 h
+    1d: 1 j
+    1w: 1 sem
   tools:
     label: Outils de dessin et indicateurs
+    timeframe: Largeur des bougies
     clear: Effacer les dessins
     draw:
       segment: Ligne

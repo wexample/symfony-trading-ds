@@ -57,8 +57,9 @@ export default class extends Component {
     await super.deactivateListeners();
   }
 
-  // A tool of the bar over the chart: a drawing to place, the drawings
-  // cleared, an indicator switched — its button saying whether it is on.
+  // A tool of the bar over the chart: a width of the candles, a drawing to
+  // place, the drawings cleared, an indicator switched — its button saying
+  // whether it is on.
   private onTool = (event: Event): void => {
     const button = (event.target as HTMLElement).closest<HTMLElement>('button');
     const chart = this.chart;
@@ -67,7 +68,9 @@ export default class extends Component {
       return;
     }
 
-    if (button.dataset.marketChartDraw) {
+    if (button.dataset.marketChartTimeframe) {
+      void this.pickTimeframe(button.dataset.marketChartTimeframe);
+    } else if (button.dataset.marketChartDraw) {
       chart.draw(button.dataset.marketChartDraw);
     } else if (button.dataset.marketChartClear !== undefined) {
       chart.clearDrawings();
@@ -76,6 +79,25 @@ export default class extends Component {
       button.setAttribute('aria-pressed', on ? 'true' : 'false');
     }
   };
+
+  // A width of the candles picked: read again in place, its button pressed
+  // alone, and the page's address saying it — a reload, a link shared, find
+  // the same width.
+  private async pickTimeframe(timeframe: string): Promise<void> {
+    if (!this.chart || this.chart.timeframe === timeframe) {
+      return;
+    }
+
+    this.el.querySelectorAll<HTMLElement>('[data-market-chart-timeframe]').forEach((other) => {
+      other.setAttribute('aria-pressed', other.dataset.marketChartTimeframe === timeframe ? 'true' : 'false');
+    });
+
+    const url = new URL(window.location.href);
+    url.searchParams.set('timeframe', timeframe);
+    window.history.replaceState(window.history.state, '', url);
+
+    await this.chart.setTimeframe(timeframe);
+  }
 
   private onUsageChange = (): void => {
     this.chart?.redraw();
