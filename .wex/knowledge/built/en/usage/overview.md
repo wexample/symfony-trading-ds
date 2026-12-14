@@ -23,7 +23,8 @@ The drawing side of `symfony-trading`: the market chart, drawn by [KLineCharts](
 | `lazy` | false to draw at once rather than when scrolled to |
 | `refresh` | the events of the page after which its layers are read again |
 | `fill` | as high as what holds it — a zone, a `page--fill` —, no card round it; the wheel then zooms it |
-| `tools` | a bar over the chart, at its top right: drawings placed with the pointer — line, horizontal level, Fibonacci, zone —, the drawings cleared, indicators switched on and off — MA, Donchian, volume, distance to the average |
+| `tools` | a bar over the chart, at its top right: drawings placed with the pointer — line, horizontal level, Fibonacci, zone —, the drawings cleared |
+| `indicators` | with `tools`, the library's own indicators switched on and off in that bar — MA, Donchian, volume, distance to the average —; off by default, an application computing its own indicators would otherwise show two kinds no one tells apart |
 
 The component reads the candles, the trade markers and the series points through their generated repositories, in parallel: the app's api client must register `symfony-trading`'s `generatedRepositories` and `generatedEntitySchemas`.
 
