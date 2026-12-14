@@ -1,6 +1,7 @@
 {#- A market chart, drawn by market-chart.ts with Lightweight Charts: candles,
     the trades marked on them, the series drawn along — each read from the api.
-    Given a `title`, drawn in a card so titled. -#}
+    Given a `title`, drawn in a card so titled; `fill`, as high as what holds
+    it — a zone. -#}
 {%- if title|default(null) -%}
 <section class="block block--card market-chart--card">
     <div class="block--title">
@@ -8,7 +9,7 @@
     </div>
     <div class="block--body">
 {%- endif -%}
-<div class="market-chart{% if class|default(null) %} {{ class }}{% endif %}"
+<div class="market-chart{{ fill|default(false) ? ' market-chart--fill' }}{% if class|default(null) %} {{ class }}{% endif %}"
      {%- if height|default(null) %} style="--market-chart-height: {{ height }}"{% endif %}>
     {#- The series drawn along, by name and colour, written by market-chart.ts. -#}
     <ul class="market-chart--legend" hidden></ul>

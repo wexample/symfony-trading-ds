@@ -5,9 +5,9 @@
 // market-chart.ts.
 .market-chart {
   --market-chart-height: 28rem;
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
   min-width: 0;
 }
 
@@ -30,16 +30,26 @@
   }
 }
 
-// The series drawn along the candles, each by a dot of its colour.
+// The series drawn along the candles, each by a dot of its colour: over the
+// chart, at its top left, as a chart names what it draws — not above it, cut
+// off from the lines it names. The pointer passes through it to the chart.
 .market-chart--legend {
+  position: absolute;
+  z-index: 3;
+  top: var(--space-2);
+  left: var(--space-2);
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3);
+  gap: var(--space-1) var(--space-3);
+  max-width: calc(100% - 6rem);
   margin: 0;
-  padding: 0;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-box);
+  background: color-mix(in srgb, var(--surface-3) 82%, transparent);
   list-style: none;
   color: var(--text-color-muted);
   font-size: var(--font-size-2);
+  pointer-events: none;
 
   &[hidden] {
     display: none;

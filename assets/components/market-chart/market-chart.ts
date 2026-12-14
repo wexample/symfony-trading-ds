@@ -7,6 +7,8 @@ type MarketChartOptions = MarketChartSource & {
   lazy: boolean;
   // The events of the page after which its layers are read again.
   refresh: string[];
+  // As high as what holds it: the wheel then zooms it.
+  fill: boolean;
 };
 
 // The twig twin of the market chart (market_chart(), MarketChartExtension):
@@ -44,7 +46,7 @@ export default class extends Component {
     this.options.refresh?.forEach((event) => this.app.services.events.listen(event, this.onRefresh));
 
     // Not awaited: a slow answer would hold the activation of the component.
-    void this.chart.start();
+    void this.chart.start({ wheel: this.options.fill });
   }
 
   protected async deactivateListeners(): Promise<void> {
