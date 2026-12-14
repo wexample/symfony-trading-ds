@@ -1,5 +1,18 @@
 en:
   label: Market chart
+  tools:
+    label: Drawing tools and indicators
+    clear: Clear the drawings
+    draw:
+      segment: Line
+      horizontalStraightLine: Horizontal level
+      fibonacciLine: Fibonacci
+      tradingZone: Zone
+    indicator:
+      MA: MA
+      DONCHIAN: Donchian
+      VOL: Volume
+      MA_DISTANCE: Dist. MA
   empty: No candles to show.
   word:
     buy: Buy
@@ -7,6 +20,19 @@ en:
 
 fr:
   label: Graphique de marché
+  tools:
+    label: Outils de dessin et indicateurs
+    clear: Effacer les dessins
+    draw:
+      segment: Ligne
+      horizontalStraightLine: Niveau horizontal
+      fibonacciLine: Fibonacci
+      tradingZone: Zone
+    indicator:
+      MA: MM
+      DONCHIAN: Donchian
+      VOL: Volume
+      MA_DISTANCE: Écart MM
   empty: Aucune bougie à afficher.
   word:
     buy: Achat

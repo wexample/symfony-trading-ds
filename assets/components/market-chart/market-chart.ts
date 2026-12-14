@@ -2,6 +2,7 @@ import Component from '@wexample/symfony-loader/js/Class/Component';
 import LazyActivationMixin from '@wexample/symfony-loader/js/Class/Mixins/LazyActivationMixin';
 import { AssetsServiceEvents } from '@wexample/symfony-loader/js/Services/AssetsService';
 import MarketChart, { type MarketChartSource } from '../../js/Class/MarketChart';
+import KLineMarketChart from '../../js/Class/KLineMarketChart';
 
 type MarketChartOptions = MarketChartSource & {
   lazy: boolean;
@@ -9,6 +10,8 @@ type MarketChartOptions = MarketChartSource & {
   refresh: string[];
   // As high as what holds it: the wheel then zooms it.
   fill: boolean;
+  // The library drawing it.
+  engine: 'lightweight' | 'klinecharts';
 };
 
 // The twig twin of the market chart (market_chart(), MarketChartExtension):
@@ -18,7 +21,7 @@ export default class extends Component {
   // Given by market_chart(), merged in by the loader.
   declare public options: MarketChartOptions;
 
-  public chart?: MarketChart;
+  public chart?: MarketChart | KLineMarketChart;
 
   // A chart is a library to start: it waits to be seen (`lazy: false` on a
   // call to draw it at once, at the top of a page).
@@ -36,11 +39,11 @@ export default class extends Component {
       return;
     }
 
-    this.chart = new MarketChart(this.el, this.app, this.options, {
-      buy: 'Buy',
-      sell: 'Sell',
-      ...JSON.parse(canvas.dataset.words || '{}'),
-    });
+    const words = { buy: 'Buy', sell: 'Sell', ...JSON.parse(canvas.dataset.words || '{}') };
+    this.chart = this.options.engine === 'klinecharts'
+      ? new KLineMarketChart(this.el, this.app, this.options, words)
+      : new MarketChart(this.el, this.app, this.options, words);
+    this.el.querySelector('.market-chart--tools')?.addEventListener('click', this.onTool);
     // A colour scheme, a palette or a skin switched: drawn again in its colours.
     this.app.services.events.listen(AssetsServiceEvents.USAGE_CHANGE, this.onUsageChange);
     this.options.refresh?.forEach((event) => this.app.services.events.listen(event, this.onRefresh));
@@ -52,11 +55,32 @@ export default class extends Component {
   protected async deactivateListeners(): Promise<void> {
     this.app.services.events.forget(AssetsServiceEvents.USAGE_CHANGE, this.onUsageChange);
     this.options.refresh?.forEach((event) => this.app.services.events.forget(event, this.onRefresh));
+    this.el.querySelector('.market-chart--tools')?.removeEventListener('click', this.onTool);
     this.chart?.destroy();
     this.chart = undefined;
 
     await super.deactivateListeners();
   }
+
+  // A tool of the bar over the chart: a drawing to place, the drawings
+  // cleared, an indicator switched — its button saying whether it is on.
+  private onTool = (event: Event): void => {
+    const button = (event.target as HTMLElement).closest<HTMLElement>('button');
+    const chart = this.chart;
+
+    if (!button || !(chart instanceof KLineMarketChart)) {
+      return;
+    }
+
+    if (button.dataset.marketChartDraw) {
+      chart.draw(button.dataset.marketChartDraw);
+    } else if (button.dataset.marketChartClear !== undefined) {
+      chart.clearDrawings();
+    } else if (button.dataset.marketChartIndicator) {
+      const on = chart.indicator(button.dataset.marketChartIndicator, button.dataset.onPrices === '1');
+      button.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+  };
 
   private onUsageChange = (): void => {
     this.chart?.redraw();

@@ -11,6 +11,23 @@
 {%- endif -%}
 <div class="market-chart{{ fill|default(false) ? ' market-chart--fill' }}{% if class|default(null) %} {{ class }}{% endif %}"
      {%- if height|default(null) %} style="--market-chart-height: {{ height }}"{% endif %}>
+    {#- The reader's tools over the chart (`tools`, KLineCharts): drawings
+        placed with the pointer, then indicators switched on and off. -#}
+    {%- if tools|default(false) -%}
+        <div class="toolbar toolbar--compact market-chart--tools" role="toolbar" aria-label="{{ '@component::tools.label' | trans }}">
+            <div class="toolbar--group">
+                {%- for tool, glyph in { segment: 'ph:bold/line-segment', horizontalStraightLine: 'ph:bold/arrows-horizontal', fibonacciLine: 'ph:bold/chart-line-up', tradingZone: 'ph:bold/rectangle' } -%}
+                    {{ button(glyph, ('@component::tools.draw.' ~ tool) | trans, { icon_only: true, class: 'button--flat button--compact', 'data-market-chart-draw': tool }) }}
+                {%- endfor -%}
+                {{ button('ph:bold/eraser', '@component::tools.clear' | trans, { icon_only: true, class: 'button--flat button--compact', 'data-market-chart-clear': '1' }) }}
+            </div>
+            <div class="toolbar--group">
+                {%- for indicator, on_prices in { MA: true, DONCHIAN: true, VOL: false, MA_DISTANCE: false } -%}
+                    {{ button('ph:bold/function', ('@component::tools.indicator.' ~ indicator) | trans, { class: 'button--flat button--compact', pressed: false, 'data-market-chart-indicator': indicator, 'data-on-prices': on_prices ? '1' : '0' }) }}
+                {%- endfor -%}
+            </div>
+        </div>
+    {%- endif -%}
     {#- The series drawn along, by name and colour, written by market-chart.ts. -#}
     <ul class="market-chart--legend" hidden></ul>
     <div class="market-chart--canvas"

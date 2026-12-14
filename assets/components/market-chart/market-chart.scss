@@ -70,6 +70,21 @@
   }
 }
 
+// The reader's tools, over the chart at its top right, on a ground of the
+// surface: a bar of the design system floating where a trading screen has
+// its own.
+.market-chart--tools {
+  position: absolute;
+  z-index: 3;
+  top: var(--space-2);
+  right: 5rem;
+  gap: var(--space-2);
+  padding: var(--space-1);
+  border-radius: var(--radius-box);
+  background: color-mix(in srgb, var(--surface-3) 88%, transparent);
+  box-shadow: var(--shadow-1, none);
+}
+
 // Nothing to draw: a placeholder the chart's height, as symfony-charts-ds's
 // chart shows one — the page keeps its shape.
 .market-chart--empty {

@@ -10,8 +10,10 @@ import {
   type ISeriesMarkersPluginApi,
   type SeriesMarker,
   type Time,
-  type UTCTimestamp,
 } from 'lightweight-charts';
+import { readMarketChartLayers, type Layers, type MarketChartSource, type Series } from './MarketChartLayers';
+
+export type { MarketChartSource };
 
 // A market chart drawn by Lightweight Charts into an element: candles, the
 // trades marked on them, the series drawn along — each read from the api as
@@ -35,25 +37,8 @@ import {
 //   TradingView Lightweight Charts™
 //   Copyright (с) 2025 TradingView, Inc. https://www.tradingview.com/
 
-export type MarketChartSource = {
-  // The market chart its layers are read as, from symfony-trading's endpoints.
-  source: string;
-  // What the chart is about, by its id, for the provider.
-  scope?: string | null;
-  // The width of its candles, for a provider offering several.
-  timeframe?: string | null;
-};
-
-type Candle = { time: UTCTimestamp; open: number; high: number; low: number; close: number };
-
-type Marker = { time: UTCTimestamp; side: 'buy' | 'sell'; price: number; pnl: number | null; label: string | null };
-
 // The design system's categories a series without a colour of its own takes, in turn.
 const SERIES_CATEGORIES = ['blue-jeans', 'mint', 'sunflower', 'lavender', 'bittersweet', 'aqua', 'pink-rose', 'grapefruit'];
-
-type Series = { key: string; name: string; pane: number; color: string | null; points: { time: UTCTimestamp; value: number }[] };
-
-type Layers = { candles: Candle[]; markers: Marker[]; series: Series[] };
 
 // The roles of the design system, read where the chart is drawn so that a
 // colour scheme reaches it as it reaches the rest of the page.
@@ -156,70 +141,8 @@ export default class MarketChart {
     return this.el.querySelector<HTMLElement>('.market-chart--canvas');
   }
 
-  // The three layers, read as any list of entities is read: through the
-  // repositories generated from Candle, TradeMarker and TimeSeriesPoint,
-  // which know their endpoints. A failure is thrown, not drawn as an empty
-  // chart.
   private async read(): Promise<void> {
-    const client = (this.app.getService('api') as any).client;
-    const query = {
-      chart: this.options.source,
-      ...(this.options.scope ? { scope: this.options.scope } : {}),
-      ...(this.options.timeframe ? { timeframe: this.options.timeframe } : {}),
-    };
-    const [candles, markers, points] = await Promise.all(
-      ['candle', 'tradeMarker', 'timeSeriesPoint'].map((name) => client.getRepository(name).fetchList({ query }) as Promise<any[]>)
-    );
-    const read = (entity: any, name: string) => entity.getDataValue(name);
-
-    this.layers = {
-      candles: ascending(candles.map((candle) => ({
-        time: read(candle, 'time') as UTCTimestamp,
-        open: read(candle, 'open'),
-        high: read(candle, 'high'),
-        low: read(candle, 'low'),
-        close: read(candle, 'close'),
-      }))),
-      markers: markers
-        .map((marker) => ({
-          time: read(marker, 'time') as UTCTimestamp,
-          side: read(marker, 'side'),
-          price: read(marker, 'price'),
-          pnl: read(marker, 'pnl') ?? null,
-          label: read(marker, 'label') ?? null,
-        }))
-        .sort((first, second) => first.time - second.time),
-      series: this.seriesOf(points),
-    };
-  }
-
-  // Points to series: one per key, with its label, pane and colour, its
-  // values in time order and without their gaps.
-  private seriesOf(points: any[]): Series[] {
-    const read = (entity: any, name: string) => entity.getDataValue(name);
-    const series = new Map<string, Series>();
-
-    points.forEach((point) => {
-      const key = read(point, 'series') as string;
-
-      if (!series.has(key)) {
-        series.set(key, {
-          key,
-          name: read(point, 'seriesLabel') ?? key,
-          pane: read(point, 'pane') ?? 0,
-          color: read(point, 'color') ?? null,
-          points: [],
-        });
-      }
-
-      const value = read(point, 'value');
-
-      if (value !== null && value !== undefined) {
-        series.get(key)!.points.push({ time: read(point, 'time') as UTCTimestamp, value });
-      }
-    });
-
-    return [...series.values()].map((item) => ({ ...item, points: ascending(item.points) }));
+    this.layers = await readMarketChartLayers(this.app, this.options);
   }
 
   // `fit`: the whole of the candles shown, on the first drawing; afterwards
@@ -283,7 +206,8 @@ export default class MarketChart {
       wickUpColor: theme.up,
       wickDownColor: theme.down,
     });
-    this.candleSeries.setData(this.layers.candles);
+    // The bars alone: their volume is drawn by none of its series.
+    this.candleSeries.setData(this.layers.candles.map(({ volume, ...candle }) => candle));
 
     // A buy below its candle pointing up, a sell above it pointing down; one
     // closing a trade coloured by what the trade made.
@@ -376,13 +300,4 @@ export default class MarketChart {
   private categoryColor(name: string, theme: MarketChartTheme): string {
     return getComputedStyle(this.el).getPropertyValue(`--cat-${name}-9`).trim() || theme.accent;
   }
-}
-
-// In strictly increasing time, as Lightweight Charts requires: the last of
-// two values at the same time kept.
-function ascending<T extends { time: UTCTimestamp }>(items: T[]): T[] {
-  const byTime = new Map<number, T>();
-  items.forEach((item) => byTime.set(item.time, item));
-
-  return [...byTime.values()].sort((first, second) => first.time - second.time);
 }

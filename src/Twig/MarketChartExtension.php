@@ -37,6 +37,8 @@ class MarketChartExtension extends AbstractTemplateExtension
                             'class' => $options['class'] ?? null,
                             // As high as what holds it — a zone —, no card round it.
                             'fill' => (bool) ($options['fill'] ?? false),
+                            // The tools and indicators of the reader over the chart (KLineCharts only).
+                            'tools' => (bool) ($options['tools'] ?? false),
                         ],
                         [
                             'source' => $source,
@@ -50,6 +52,10 @@ class MarketChartExtension extends AbstractTemplateExtension
                             'refresh' => array_values((array) ($options['refresh'] ?? [])),
                             // Filling its frame, the wheel zooms it: nothing to scroll under it.
                             'fill' => (bool) ($options['fill'] ?? false),
+                            // The library drawing it: `lightweight` (Lightweight Charts, the
+                            // default) or `klinecharts` (KLineCharts, on trial: its tools and
+                            // indicators, candles and trades only).
+                            'engine' => 'klinecharts' === ($options['engine'] ?? null) ? 'klinecharts' : 'lightweight',
                         ]
                     );
                 },

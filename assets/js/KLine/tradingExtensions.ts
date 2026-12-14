@@ -1,0 +1,123 @@
+import { registerIndicator, registerOverlay, type KLineData } from 'klinecharts';
+
+// What the trading design system adds to KLineCharts, registered once for
+// every chart of the page (KLineMarketChart): tools drawn by the pointer and
+// indicators computed from the bars, beside the library's own. Each is the
+// library's extension point used as intended — `registerOverlay`, its points
+// placed, its handles and its dragging the library's; `registerIndicator`,
+// computed on the bars and drawn in its pane.
+
+export type ZoneExtend = { color: string; label?: string | null };
+
+let registered = false;
+
+export function registerTradingExtensions(): void {
+  if (registered) {
+    return;
+  }
+  registered = true;
+
+  // A zone over the prices: two corners placed by the pointer, a ground of
+  // its colour between them — a range, a level held, an area to watch —,
+  // moved and resized by its corners as any of the library's drawings.
+  registerOverlay<ZoneExtend>({
+    name: 'tradingZone',
+    totalStep: 3,
+    needDefaultPointFigure: true,
+    needDefaultXAxisFigure: true,
+    needDefaultYAxisFigure: true,
+    createPointFigures: ({ overlay, coordinates }) => {
+      if (coordinates.length < 2) {
+        return [];
+      }
+
+      const [first, second] = coordinates;
+      const color = overlay.extendData?.color ?? '#6366f1';
+      const x = Math.min(first.x, second.x);
+      const y = Math.min(first.y, second.y);
+      const label = overlay.extendData?.label;
+
+      return [
+        {
+          type: 'rect',
+          attrs: { x, y, width: Math.abs(second.x - first.x), height: Math.abs(second.y - first.y) },
+          styles: { style: 'stroke_fill', color: withAlpha(color, 0.16), borderColor: color, borderSize: 1 },
+        },
+        ...(label ? [{
+          type: 'text',
+          attrs: { x: x + 6, y: y + 6, text: label, baseline: 'top' },
+          styles: { color, size: 12, backgroundColor: 'transparent' },
+          ignoreEvent: true,
+        }] : []),
+      ];
+    },
+  });
+
+  // Donchian channel, on the prices: the highest high and the lowest low of
+  // the last N bars, and their middle.
+  registerIndicator<{ upper?: number; middle?: number; lower?: number }, number>({
+    name: 'DONCHIAN',
+    shortName: 'Donchian',
+    series: 'price',
+    precision: 2,
+    calcParams: [20],
+    figures: [
+      { key: 'upper', title: 'H: ', type: 'line' },
+      { key: 'middle', title: 'M: ', type: 'line' },
+      { key: 'lower', title: 'L: ', type: 'line' },
+    ],
+    calc: (dataList: KLineData[], indicator) => {
+      const period = indicator.calcParams[0] ?? 20;
+
+      return dataList.map((_, index) => {
+        if (index < period - 1) {
+          return {};
+        }
+        const window = dataList.slice(index - period + 1, index + 1);
+        const upper = Math.max(...window.map((bar) => bar.high));
+        const lower = Math.min(...window.map((bar) => bar.low));
+
+        return { upper, lower, middle: (upper + lower) / 2 };
+      });
+    },
+  });
+
+  // How far the close stands from its average, in percent, in a pane of its
+  // own: above zero stretched up, below stretched down.
+  registerIndicator<{ distance?: number }, number>({
+    name: 'MA_DISTANCE',
+    shortName: 'Dist. MA',
+    series: 'normal',
+    precision: 2,
+    calcParams: [20],
+    figures: [{ key: 'distance', title: '%: ', type: 'bar', baseValue: 0 }],
+    calc: (dataList: KLineData[], indicator) => {
+      const period = indicator.calcParams[0] ?? 20;
+      let sum = 0;
+
+      return dataList.map((bar, index) => {
+        sum += bar.close;
+        if (index >= period) {
+          sum -= dataList[index - period].close;
+        }
+
+        return index >= period - 1 ? { distance: (bar.close / (sum / period) - 1) * 100 } : {};
+      });
+    },
+  });
+}
+
+// A colour of the design system, read as `rgb()` or `#hex`, at an opacity.
+export function withAlpha(color: string, alpha: number): string {
+  const rgb = color.match(/rgba?\(([^)]+)\)/);
+
+  if (rgb) {
+    const [r, g, b] = rgb[1].split(/[ ,/]+/).filter(Boolean);
+
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  }
+
+  return color.startsWith('#') && color.length === 7
+    ? `${color}${Math.round(alpha * 255).toString(16).padStart(2, '0')}`
+    : color;
+}

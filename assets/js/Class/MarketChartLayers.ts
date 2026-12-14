@@ -1,0 +1,96 @@
+import type { UTCTimestamp } from 'lightweight-charts';
+
+// The three layers of a market chart, read from the api as any list of
+// entities is read — through the repositories generated from Candle,
+// TradeMarker and TimeSeriesPoint, which know their endpoints —, whatever
+// library draws them (MarketChart, KLineMarketChart). A failure is thrown,
+// not drawn as an empty chart.
+
+export type MarketChartSource = {
+  // The market chart its layers are read as, from symfony-trading's endpoints.
+  source: string;
+  // What the chart is about, by its id, for the provider.
+  scope?: string | null;
+  // The width of its candles, for a provider offering several.
+  timeframe?: string | null;
+};
+
+export type Candle = { time: UTCTimestamp; open: number; high: number; low: number; close: number; volume: number | null };
+
+export type Marker = { time: UTCTimestamp; side: 'buy' | 'sell'; price: number; pnl: number | null; label: string | null };
+
+export type Series = { key: string; name: string; pane: number; color: string | null; points: { time: UTCTimestamp; value: number }[] };
+
+export type Layers = { candles: Candle[]; markers: Marker[]; series: Series[] };
+
+export async function readMarketChartLayers(app: any, options: MarketChartSource): Promise<Layers> {
+  const client = app.getService('api').client;
+  const query = {
+    chart: options.source,
+    ...(options.scope ? { scope: options.scope } : {}),
+    ...(options.timeframe ? { timeframe: options.timeframe } : {}),
+  };
+  const [candles, markers, points] = await Promise.all(
+    ['candle', 'tradeMarker', 'timeSeriesPoint'].map((name) => client.getRepository(name).fetchList({ query }) as Promise<any[]>)
+  );
+  const read = (entity: any, name: string) => entity.getDataValue(name);
+
+  return {
+    candles: ascending(candles.map((candle) => ({
+      time: read(candle, 'time') as UTCTimestamp,
+      open: read(candle, 'open'),
+      high: read(candle, 'high'),
+      low: read(candle, 'low'),
+      close: read(candle, 'close'),
+      volume: read(candle, 'volume') ?? null,
+    }))),
+    markers: markers
+      .map((marker) => ({
+        time: read(marker, 'time') as UTCTimestamp,
+        side: read(marker, 'side'),
+        price: read(marker, 'price'),
+        pnl: read(marker, 'pnl') ?? null,
+        label: read(marker, 'label') ?? null,
+      }))
+      .sort((first, second) => first.time - second.time),
+    series: seriesOf(points),
+  };
+}
+
+// Points to series: one per key, with its label, pane and colour, its values
+// in time order and without their gaps.
+function seriesOf(points: any[]): Series[] {
+  const read = (entity: any, name: string) => entity.getDataValue(name);
+  const series = new Map<string, Series>();
+
+  points.forEach((point) => {
+    const key = read(point, 'series') as string;
+
+    if (!series.has(key)) {
+      series.set(key, {
+        key,
+        name: read(point, 'seriesLabel') ?? key,
+        pane: read(point, 'pane') ?? 0,
+        color: read(point, 'color') ?? null,
+        points: [],
+      });
+    }
+
+    const value = read(point, 'value');
+
+    if (value !== null && value !== undefined) {
+      series.get(key)!.points.push({ time: read(point, 'time') as UTCTimestamp, value });
+    }
+  });
+
+  return [...series.values()].map((item) => ({ ...item, points: ascending(item.points) }));
+}
+
+// In strictly increasing time, as both libraries require: the last of
+// two values at the same time kept.
+function ascending<T extends { time: UTCTimestamp }>(items: T[]): T[] {
+  const byTime = new Map<number, T>();
+  items.forEach((item) => byTime.set(item.time, item));
+
+  return [...byTime.values()].sort((first, second) => first.time - second.time);
+}
