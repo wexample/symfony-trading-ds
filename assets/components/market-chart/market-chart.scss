@@ -16,6 +16,20 @@
   height: var(--market-chart-height);
 }
 
+// As high as what holds it (`fill`, the vue twin): a zone of a workspace, the
+// chart edge to edge in it.
+.market-chart--fill {
+  height: 100%;
+  min-height: 0;
+
+  .market-chart--canvas,
+  .market-chart--empty {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 0;
+  }
+}
+
 // The series drawn along the candles, each by a dot of its colour.
 .market-chart--legend {
   display: flex;

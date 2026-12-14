@@ -1,0 +1,79 @@
+<script>
+import { AssetsServiceEvents } from '@wexample/symfony-loader/js/Services/AssetsService';
+import MarketChart from '../../js/Class/MarketChart';
+
+// The vue twin of the market chart (market-chart.ts): MarketChart draws it;
+// this hands it its element and its source, follows the page's colours and
+// the events it is read again after, and starts again on another source.
+// `fill`: as high as what holds it — a zone of a workspace —, the wheel then
+// zooming it, the page having nothing to scroll under it.
+export default {
+  template: '#vue-template-wexample-symfony-trading-ds-bundle-components-market-chart-market-chart',
+
+  props: {
+    // The market chart its layers are read as (symfony-trading's MarketChartProviderInterface).
+    source: { type: String, required: true },
+    scope: { type: String, default: null },
+    timeframe: { type: String, default: null },
+    // The events of the page after which its layers are read again.
+    refresh: { type: Array, default: () => [] },
+    fill: { type: Boolean, default: false },
+    label: { type: String, default: null },
+  },
+
+  // The library's chart lives outside vue's reactivity: a proxy around it
+  // would slow every drawing, and nothing of the template reads it.
+  created() {
+    this.chart = null;
+  },
+
+  mounted() {
+    this.app.services.events.listen(AssetsServiceEvents.USAGE_CHANGE, this.onUsageChange);
+    this.refresh.forEach((event) => this.app.services.events.listen(event, this.onRefresh));
+    void this.start();
+  },
+
+  beforeUnmount() {
+    this.app.services.events.forget(AssetsServiceEvents.USAGE_CHANGE, this.onUsageChange);
+    this.refresh.forEach((event) => this.app.services.events.forget(event, this.onRefresh));
+    this.chart?.destroy();
+    this.chart = null;
+  },
+
+  watch: {
+    source() {
+      void this.start();
+    },
+    scope() {
+      void this.start();
+    },
+    timeframe() {
+      void this.start();
+    },
+  },
+
+  methods: {
+    async start() {
+      this.chart?.destroy();
+      this.chart = new MarketChart(this.$el, this.app, {
+        source: this.source,
+        scope: this.scope,
+        timeframe: this.timeframe,
+      }, {
+        buy: this.trans('@vue::word.buy'),
+        sell: this.trans('@vue::word.sell'),
+      });
+      await this.chart.start({ wheel: this.fill });
+      this.$emit('drawn', this.chart);
+    },
+
+    onUsageChange() {
+      this.chart?.redraw();
+    },
+
+    onRefresh() {
+      void this.chart?.refresh();
+    },
+  },
+};
+</script>
