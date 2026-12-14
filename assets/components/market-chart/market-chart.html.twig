@@ -11,8 +11,9 @@
 {%- endif -%}
 <div class="market-chart{{ fill|default(false) ? ' market-chart--fill' }}{% if class|default(null) %} {{ class }}{% endif %}"
      {%- if height|default(null) %} style="--market-chart-height: {{ height }}"{% endif %}>
-    {#- The reader's tools over the chart (`tools`): drawings
-        placed with the pointer, then indicators switched on and off. -#}
+    {#- The reader's tools over the chart (`tools`): drawings placed with the
+        pointer; then, asked for apart (`indicators`), the library's own
+        indicators switched on and off. -#}
     {%- if tools|default(false) -%}
         <div class="toolbar toolbar--compact market-chart--tools" role="toolbar" aria-label="{{ '@component::tools.label' | trans }}">
             <div class="toolbar--group">
@@ -21,11 +22,13 @@
                 {%- endfor -%}
                 {{ button('ph:bold/eraser', '@component::tools.clear' | trans, { icon_only: true, class: 'button--flat button--compact', 'data-market-chart-clear': '1' }) }}
             </div>
+            {%- if indicators|default(false) -%}
             <div class="toolbar--group">
                 {%- for indicator, on_prices in { MA: true, DONCHIAN: true, VOL: false, MA_DISTANCE: false } -%}
                     {{ button('ph:bold/function', ('@component::tools.indicator.' ~ indicator) | trans, { class: 'button--flat button--compact', pressed: false, 'data-market-chart-indicator': indicator, 'data-on-prices': on_prices ? '1' : '0' }) }}
                 {%- endfor -%}
             </div>
+            {%- endif -%}
         </div>
     {%- endif -%}
     <div class="market-chart--canvas"
