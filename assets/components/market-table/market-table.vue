@@ -30,6 +30,9 @@ export default {
 
     return {
       pageLength: 50,
+      // Thousands of markets, fifty a page: the pages above the rows as
+      // below them, the next one at hand from either end.
+      paginationPosition: 'both',
       searchable: true,
       searchPlaceholder: t('search'),
       showCount: true,
