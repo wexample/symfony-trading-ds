@@ -1,0 +1,43 @@
+en:
+  search: Search a market — BTC, GOLD…
+  empty: No market — they are read each day at the brokers the application names.
+  column:
+    symbol: Market
+    broker: Broker
+    kind: Kind
+    pair: Pair
+    min_notional: Smallest order
+    leverage: Max leverage
+    listed: Listed
+  kind:
+    spot: Spot
+    perpetual: Perpetual
+    future: Future
+    stock: Stock
+    forex: Forex
+    cfd: CFD
+  listed:
+    current: Listed
+    dropped: No longer listed
+
+fr:
+  search: Chercher un marché — BTC, GOLD…
+  empty: Aucun marché — ils sont lus chaque jour chez les courtiers que l'application désigne.
+  column:
+    symbol: Marché
+    broker: Courtier
+    kind: Type
+    pair: Paire
+    min_notional: Ordre minimum
+    leverage: Levier max
+    listed: Listé
+  kind:
+    spot: Spot
+    perpetual: Perpétuel
+    future: Future
+    stock: Action
+    forex: Forex
+    cfd: CFD
+  listed:
+    current: Listé
+    dropped: Plus listé
