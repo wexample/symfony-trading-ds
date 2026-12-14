@@ -47,8 +47,13 @@ export default {
     scope() {
       void this.start();
     },
-    timeframe() {
-      void this.start();
+    // Another width: read again in place, the drawings and indicators kept.
+    timeframe(timeframe) {
+      if (this.chart && timeframe) {
+        void this.chart.setTimeframe(timeframe);
+      } else {
+        void this.start();
+      }
     },
   },
 
@@ -65,6 +70,16 @@ export default {
       });
       await this.chart.start({ wheel: this.fill });
       this.$emit('drawn', this.chart);
+    },
+
+    // The tools of a bar drawn elsewhere — a board's —, handed through
+    // whoever holds the chart: a drawing to place, the drawings cleared.
+    draw(tool) {
+      this.chart?.draw(tool);
+    },
+
+    clearDrawings() {
+      this.chart?.clearDrawings();
     },
 
     onUsageChange() {
