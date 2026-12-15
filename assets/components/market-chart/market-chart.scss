@@ -127,3 +127,8 @@
 .market-chart--fact--down {
   color: var(--error-9) !important;
 }
+
+// A line the page wants read before the others: a limit reached.
+.market-chart--fact--warning {
+  color: var(--warning-9) !important;
+}

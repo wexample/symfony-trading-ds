@@ -11,7 +11,7 @@ import MarketChart from '../../js/Class/MarketChart';
 // drags, the part before it shaded — `boundaryLabel` at its top —; let go,
 // `boundary` is emitted with the moment it was left at. `facts`: a few lines
 // laid over the chart at the foot of the prices — `{ label, value, tone }`,
-// `tone` `up` or `down` colouring the value —, in the chart's face: what a
+// `tone` `up`, `down` or `warning` colouring the value —, in the chart's face: what a
 // page says of what the chart shows.
 export default {
   template: '#vue-template-wexample-symfony-trading-ds-bundle-components-market-chart-market-chart',
