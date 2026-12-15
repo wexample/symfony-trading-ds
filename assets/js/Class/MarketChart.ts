@@ -111,6 +111,15 @@ export default class MarketChart {
     return this.options.timeframe ?? null;
   }
 
+  // Where the prices' pane ends, in pixels from the top of the chart: what a
+  // page lays over the chart at the foot of the prices, above the panes
+  // beneath them. None before the chart is drawn.
+  get pricesBottom(): number | null {
+    const size = this.chart?.getSize(CANDLE_PANE);
+
+    return size ? size.top + size.height : null;
+  }
+
   // Drawn again in the colours and the face of the page — a colour scheme, a
   // theme switched.
   redraw(): void {

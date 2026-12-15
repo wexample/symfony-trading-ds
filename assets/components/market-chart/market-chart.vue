@@ -9,7 +9,10 @@ import MarketChart from '../../js/Class/MarketChart';
 // zooming it, the page having nothing to scroll under it. `boundary`: a
 // moment the chart is cut at (seconds since the epoch), a line the reader
 // drags, the part before it shaded — `boundaryLabel` at its top —; let go,
-// `boundary` is emitted with the moment it was left at.
+// `boundary` is emitted with the moment it was left at. `facts`: a few lines
+// laid over the chart at the foot of the prices — `{ label, value, tone }`,
+// `tone` `up` or `down` colouring the value —, in the chart's face: what a
+// page says of what the chart shows.
 export default {
   template: '#vue-template-wexample-symfony-trading-ds-bundle-components-market-chart-market-chart',
 
@@ -28,6 +31,14 @@ export default {
     label: { type: String, default: null },
     boundary: { type: Number, default: null },
     boundaryLabel: { type: String, default: null },
+    facts: { type: Array, default: () => [] },
+  },
+
+  data() {
+    return {
+      // Where the prices' pane ends, the facts laid at its foot.
+      pricesBottom: null,
+    };
   },
 
   // The library's chart lives outside vue's reactivity: a proxy around it
@@ -39,10 +50,14 @@ export default {
   mounted() {
     this.app.services.events.listen(AssetsServiceEvents.USAGE_CHANGE, this.onUsageChange);
     this.refresh.forEach((event) => this.app.services.events.listen(event, this.onRefresh));
+    // The panes resized with the chart: the facts follow the prices' foot.
+    this.resizing = new ResizeObserver(() => requestAnimationFrame(() => this.placeFacts()));
+    this.resizing.observe(this.$el);
     void this.start();
   },
 
   beforeUnmount() {
+    this.resizing?.disconnect();
     this.app.services.events.forget(AssetsServiceEvents.USAGE_CHANGE, this.onUsageChange);
     this.refresh.forEach((event) => this.app.services.events.forget(event, this.onRefresh));
     this.chart?.destroy();
@@ -86,7 +101,16 @@ export default {
       });
       await this.chart.start({ wheel: this.fill });
       this.drawBoundary();
+      this.placeFacts();
       this.$emit('drawn', this.chart);
+    },
+
+    // Once the panes are laid — a series in a pane of its own shortens the
+    // prices' —, the facts at the prices' foot.
+    placeFacts() {
+      requestAnimationFrame(() => {
+        this.pricesBottom = this.chart?.pricesBottom ?? null;
+      });
     },
 
     drawBoundary() {
@@ -107,8 +131,9 @@ export default {
       this.chart?.redraw();
     },
 
-    onRefresh() {
-      void this.chart?.refresh();
+    async onRefresh() {
+      await this.chart?.refresh();
+      this.placeFacts();
     },
   },
 };

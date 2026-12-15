@@ -6,6 +6,14 @@
         nothing to draw. -#}
     <div class="market-chart" :class="{ 'market-chart--fill': fill }">
         <div class="market-chart--canvas" role="img" :aria-label="label || trans('@vue::label')"></div>
+        <dl v-if="facts.length && pricesBottom !== null"
+            class="market-chart--facts"
+            :style="{ top: `${pricesBottom}px` }">
+            <div v-for="fact in facts" :key="fact.label" class="market-chart--fact">
+                <dt>[[ fact.label ]]</dt>
+                <dd :class="fact.tone ? `market-chart--fact--${fact.tone}` : null">[[ fact.value ]]</dd>
+            </div>
+        </dl>
         <div class="market-chart--empty" hidden>
             <span class="market-chart--empty-icon" aria-hidden="true">{{ icon('ph:bold/chart-line') }}</span>
             <span class="market-chart--empty-text">[[ trans('@vue::empty') ]]</span>

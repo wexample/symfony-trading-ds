@@ -85,3 +85,45 @@
 .market-chart--boundary .market-chart--canvas * {
   cursor: ew-resize !important;
 }
+
+// A few lines a page lays over the chart (the vue twin's `facts`), at the
+// foot of the prices — `top` the pane's bottom, the block raised by its own
+// height —, in the face and the size of the chart's legend at its top left,
+// the pointer going through to the chart.
+.market-chart--facts {
+  position: absolute;
+  z-index: 2;
+  left: var(--space-2);
+  transform: translateY(calc(-100% - var(--space-2)));
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0 var(--space-3);
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-color-muted);
+  pointer-events: none;
+}
+
+.market-chart--fact {
+  display: contents;
+
+  dt,
+  dd {
+    margin: 0;
+  }
+
+  dd {
+    color: var(--text-color);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+}
+
+.market-chart--fact--up {
+  color: var(--success-9) !important;
+}
+
+.market-chart--fact--down {
+  color: var(--error-9) !important;
+}
