@@ -79,6 +79,10 @@ export default class MarketChart {
   // Counted at each feeding: an older page arriving after the bars were read
   // again is not the chart's any more.
   private fed = 0;
+  // Counted at each reading of the last page: what was read for layers since
+  // replaced — the chart read again meanwhile, after a boundary moved, in
+  // another width — is dropped, never merged into the new ones.
+  private reading = 0;
   private tradeLayers: TradeLayers = { labels: true, lines: true, zones: true };
 
   constructor(
@@ -327,7 +331,12 @@ export default class MarketChart {
   }
 
   private async read(): Promise<void> {
-    this.layers = await readMarketChartLayers(this.app, this.options);
+    const reading = ++this.reading;
+    const layers = await readMarketChartLayers(this.app, this.options);
+
+    if (reading === this.reading) {
+      this.layers = layers;
+    }
   }
 
   // The bars handed to the library — the candles, or the first series as an
@@ -421,10 +430,18 @@ export default class MarketChart {
   }
 
   // The page before a moment (seconds) merged with the layers held: its
-  // candles older than those held, none once there are no more.
+  // candles older than those held, none once there are no more — nor when
+  // the layers were read again while it was on its way.
   private async readOlder(before: number): Promise<Candle[]> {
+    const reading = this.reading;
     const page = await readMarketChartLayers(this.app, this.options, before);
-    const older = page.candles.filter((candle) => candle.time < before);
+
+    if (reading !== this.reading) {
+      return [];
+    }
+
+    const first = this.layers.candles[0]?.time ?? Infinity;
+    const older = page.candles.filter((candle) => candle.time < Math.min(before, first));
 
     this.layers = mergeMarketChartLayers({ ...page, candles: older }, this.layers);
 
