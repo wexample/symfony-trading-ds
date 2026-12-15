@@ -1,6 +1,6 @@
 {
   "name": "wexample/symfony-trading-ds",
-  "version": "7.0.0",
+  "version": "8.0.0",
   "type": "library",
   "license": "MIT",
   "autoload": {
@@ -22,10 +22,10 @@
   ],
   "require": {
     "php": ">=8.5",
-    "wexample/symfony-trading": ">=4.0.0",
-    "wexample/symfony-design-system": ">=60.0.0",
+    "wexample/symfony-trading": ">=5.0.0",
+    "wexample/symfony-design-system": ">=61.0.0",
     "wexample/symfony-helpers": ">=19.3.0",
-    "wexample/symfony-loader": ">=36.0.0"
+    "wexample/symfony-loader": ">=37.0.0"
   },
   "repositories": [
     {
