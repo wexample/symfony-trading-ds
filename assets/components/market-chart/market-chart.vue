@@ -14,7 +14,9 @@ import MarketChart from '../../js/Class/MarketChart';
 // `tone` `up`, `down` or `warning` colouring the value —, in the chart's face: what a
 // page says of what the chart shows. `tradeLayers`: what is drawn of the
 // trades — `{ labels, lines, zones }`, each on unless false (MarketChart's
-// `TradeLayers`). `state`: what a reader left of it — its view, their
+// `TradeLayers`). `drawn` is emitted once it is shown as it will stay — its
+// bars, where the reader stood, their drawings —, what a page shows a
+// spinner over until then. `state`: what a reader left of it — its view, their
 // drawings (MarketChart's `MarketChartState`) —, the chart opening there;
 // `state` is emitted with what it is now each time they zoom, scroll or
 // draw — at every notch of the wheel: whoever keeps it waits for it to
@@ -117,6 +119,12 @@ export default {
       const chart = this.chart;
       chart.listenState(() => this.$emit('state', chart.state));
       await chart.start({ wheel: this.fill, state: this.state });
+
+      // Started again meanwhile — another market —: the new one says when.
+      if (this.chart !== chart) {
+        return;
+      }
+
       this.drawBoundary();
       this.placeFacts();
       this.$emit('drawn', this.chart);

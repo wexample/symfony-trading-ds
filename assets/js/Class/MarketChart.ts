@@ -94,6 +94,9 @@ export default class MarketChart {
   // view moved there, the drawings not drawn yet — a state told then would
   // be one without them.
   private restoring = false;
+  // Said once the bars are in sight, where the reader stood, their drawings
+  // on them — or once there is nothing to show: what `start()` waits for.
+  private shown: () => void = () => {};
   // Counted at each feeding: an older page arriving after the bars were read
   // again is not the chart's any more.
   private fed = 0;
@@ -116,7 +119,9 @@ export default class MarketChart {
   }
 
   // A chart among others leaves the wheel to the page, which it must not
-  // stop scrolling; one filling its frame (`wheel`) zooms with it. Given a
+  // stop scrolling; one filling its frame (`wheel`) zooms with it. Resolved
+  // once it is shown as it will stay — its bars, where the reader stood,
+  // their drawings —: what a page shows a spinner over until then. Given a
   // `state` — what a reader left of it —, it opens where they stood, the
   // older pages read as far as that, their drawings on it.
   async start(options: { wheel?: boolean; state?: MarketChartState | null } = {}): Promise<void> {
@@ -142,9 +147,13 @@ export default class MarketChart {
     this.kept = options.state?.view ?? null;
     this.pendingDrawings = options.state?.drawings ?? [];
     this.restoring = true;
+    const shown = new Promise<void>((resolve) => {
+      this.shown = resolve;
+    });
     await this.read();
     await this.reach(this.kept?.timestamp ?? null);
     this.feed();
+    await shown;
   }
 
   // What the reader left of it now: where they stand, what they drew.
@@ -245,8 +254,9 @@ export default class MarketChart {
   destroy(): void {
     const canvas = this.canvas();
 
-    // A chart taken down tells nothing more.
+    // A chart taken down tells nothing more, and is waited for no longer.
     this.stateListener = null;
+    this.shown();
 
     canvas?.removeEventListener('dblclick', this.onDoubleClick);
     canvas?.removeEventListener('pointermove', this.onPointerMove);
@@ -424,6 +434,8 @@ export default class MarketChart {
     }
 
     if (!this.chart || nothing) {
+      this.shown();
+
       return;
     }
 
@@ -470,6 +482,7 @@ export default class MarketChart {
           this.restoring = false;
           this.drawSeries(theme);
           this.mark();
+          this.shown();
         }
       },
     });
