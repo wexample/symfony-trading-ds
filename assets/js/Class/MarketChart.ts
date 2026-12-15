@@ -70,12 +70,30 @@ export type TradeLayers = { labels: boolean; lines: boolean; zones: boolean };
 
 type Theme = { text: string; line: string; accent: string; up: string; down: string; font: string };
 
+// What a reader leaves of a chart and finds again: how wide its bars are and
+// the last moment at its right edge — none while it follows the last bar —,
+// and what they drew on it, each drawing its tool and its points in time
+// (milliseconds) and price — whatever the width of the candles.
+export type MarketChartView = { barSpace: number; timestamp: number };
+
+export type MarketChartDrawing = { name: string; points: Array<{ timestamp: number; value: number }> };
+
+export type MarketChartState = { view: MarketChartView | null; drawings: MarketChartDrawing[] };
+
 export default class MarketChart {
   private chart: Chart | null = null;
   private layers: Layers = { candles: [], markers: [], series: [] };
   // Where the reader stood before the bars were read again: put back once
   // they are (`keepView`, `restoreView`).
-  private kept: { barSpace: number; timestamp: number } | null = null;
+  private kept: MarketChartView | null = null;
+  // What a chart started with a state draws once its bars are in.
+  private pendingDrawings: MarketChartDrawing[] = [];
+  // Told when the reader changed the view or the drawings (`listenState`).
+  private stateListener: (() => void) | null = null;
+  // Nothing told while the chart puts back what it was started with: the
+  // view moved there, the drawings not drawn yet — a state told then would
+  // be one without them.
+  private restoring = false;
   // Counted at each feeding: an older page arriving after the bars were read
   // again is not the chart's any more.
   private fed = 0;
@@ -98,8 +116,10 @@ export default class MarketChart {
   }
 
   // A chart among others leaves the wheel to the page, which it must not
-  // stop scrolling; one filling its frame (`wheel`) zooms with it.
-  async start(options: { wheel?: boolean } = {}): Promise<void> {
+  // stop scrolling; one filling its frame (`wheel`) zooms with it. Given a
+  // `state` — what a reader left of it —, it opens where they stood, the
+  // older pages read as far as that, their drawings on it.
+  async start(options: { wheel?: boolean; state?: MarketChartState | null } = {}): Promise<void> {
     const canvas = this.canvas();
 
     if (!canvas) {
@@ -116,9 +136,35 @@ export default class MarketChart {
     canvas.addEventListener('dblclick', this.onDoubleClick);
     canvas.addEventListener('pointermove', this.onPointerMove);
     canvas.addEventListener('pointerleave', this.onPointerLeave);
+    this.chart?.subscribeAction('onZoom', this.tellState);
+    this.chart?.subscribeAction('onScroll', this.tellState);
 
+    this.kept = options.state?.view ?? null;
+    this.pendingDrawings = options.state?.drawings ?? [];
+    this.restoring = true;
     await this.read();
+    await this.reach(this.kept?.timestamp ?? null);
     this.feed();
+  }
+
+  // What the reader left of it now: where they stand, what they drew.
+  get state(): MarketChartState {
+    return {
+      view: this.currentView(),
+      drawings: (this.chart?.getOverlays({ groupId: DRAWINGS }) ?? []).map((overlay) => ({
+        name: overlay.name,
+        points: overlay.points
+          .filter((point) => typeof point.timestamp === 'number' && typeof point.value === 'number')
+          .map((point) => ({ timestamp: point.timestamp as number, value: point.value as number })),
+      })),
+    };
+  }
+
+  // Told each time the reader zooms, scrolls, draws, moves or removes a
+  // drawing — at every notch of the wheel: whoever keeps it waits for it to
+  // settle.
+  listenState(listener: (() => void) | null): void {
+    this.stateListener = listener;
   }
 
   // Read again: the bars and what is drawn of them; the reader's drawings
@@ -199,6 +245,9 @@ export default class MarketChart {
   destroy(): void {
     const canvas = this.canvas();
 
+    // A chart taken down tells nothing more.
+    this.stateListener = null;
+
     canvas?.removeEventListener('dblclick', this.onDoubleClick);
     canvas?.removeEventListener('pointermove', this.onPointerMove);
     canvas?.removeEventListener('pointerleave', this.onPointerLeave);
@@ -213,19 +262,41 @@ export default class MarketChart {
   // `horizontalStraightLine`, `fibonacciLine`…) or the design system's
   // (`tradingZone`). Drawn in the accent.
   draw(tool: string): void {
-    const theme = this.theme();
-
-    this.chart?.createOverlay({
-      name: tool,
-      groupId: DRAWINGS,
-      extendData: { color: theme.accent },
-      styles: { line: { color: theme.accent }, polygon: { color: withAlpha(theme.accent, 0.16), borderColor: theme.accent } },
-    });
+    this.drawing({ name: tool, points: [] });
   }
 
   clearDrawings(): void {
     this.chart?.removeOverlay({ groupId: DRAWINGS });
+    this.tellState();
   }
+
+  // A drawing, placed with the pointer when it has no points, drawn where
+  // they are when it has; the reader's changes to it told.
+  private drawing({ name, points }: MarketChartDrawing): void {
+    const theme = this.theme();
+    const told = () => {
+      this.tellState();
+
+      return false;
+    };
+
+    this.chart?.createOverlay({
+      name,
+      groupId: DRAWINGS,
+      ...(points.length ? { points } : {}),
+      extendData: { color: theme.accent },
+      styles: { line: { color: theme.accent }, polygon: { color: withAlpha(theme.accent, 0.16), borderColor: theme.accent } },
+      onDrawEnd: told,
+      onPressedMoveEnd: told,
+      onRemoved: told,
+    });
+  }
+
+  private tellState = (): void => {
+    if (!this.restoring) {
+      this.stateListener?.();
+    }
+  };
 
   // A moment the chart is cut at (`timestamp`, seconds since the epoch), a
   // line the reader drags, the part before it shaded: where a calculation
@@ -394,6 +465,9 @@ export default class MarketChart {
 
         if (type === 'init') {
           this.restoreView();
+          // What a reader drew, once there are bars to draw it on.
+          this.pendingDrawings.splice(0).forEach((drawing) => this.drawing(drawing));
+          this.restoring = false;
           this.drawSeries(theme);
           this.mark();
         }
@@ -405,19 +479,24 @@ export default class MarketChart {
   // has moved away from the last bar there is; nothing kept while they
   // follow it.
   private keepView(): void {
-    this.kept = null;
+    this.kept = this.currentView();
+  }
 
+  private currentView(): MarketChartView | null {
     const bars = this.chart?.getDataList() ?? [];
 
     if (!this.chart || !bars.length) {
-      return;
+      return null;
     }
 
-    const right = Math.min(bars.length, Math.ceil(this.chart.getVisibleRange().realTo)) - 1;
+    // The bar `scrollToTimestamp` puts back at the right edge: the library
+    // ends what is in sight two bars past the one it scrolls to — read one
+    // bar further, a chart put back would stand a bar later each time.
+    const right = Math.min(bars.length + 1, Math.ceil(this.chart.getVisibleRange().realTo)) - 2;
 
-    if (right >= 0 && right < bars.length - 1) {
-      this.kept = { barSpace: this.chart.getBarSpace().bar, timestamp: bars[right].timestamp };
-    }
+    return right >= 0 && right < bars.length - 1
+      ? { barSpace: this.chart.getBarSpace().bar, timestamp: bars[right].timestamp }
+      : null;
   }
 
   private restoreView(): void {

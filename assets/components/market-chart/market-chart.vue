@@ -14,11 +14,15 @@ import MarketChart from '../../js/Class/MarketChart';
 // `tone` `up`, `down` or `warning` colouring the value —, in the chart's face: what a
 // page says of what the chart shows. `tradeLayers`: what is drawn of the
 // trades — `{ labels, lines, zones }`, each on unless false (MarketChart's
-// `TradeLayers`).
+// `TradeLayers`). `state`: what a reader left of it — its view, their
+// drawings (MarketChart's `MarketChartState`) —, the chart opening there;
+// `state` is emitted with what it is now each time they zoom, scroll or
+// draw — at every notch of the wheel: whoever keeps it waits for it to
+// settle.
 export default {
   template: '#vue-template-wexample-symfony-trading-ds-bundle-components-market-chart-market-chart',
 
-  emits: ['drawn', 'boundary'],
+  emits: ['drawn', 'boundary', 'state'],
 
   props: {
     // The market chart its layers are read as (symfony-trading's MarketChartProviderInterface).
@@ -35,6 +39,7 @@ export default {
     boundaryLabel: { type: String, default: null },
     facts: { type: Array, default: () => [] },
     tradeLayers: { type: Object, default: null },
+    state: { type: Object, default: null },
   },
 
   data() {
@@ -109,7 +114,9 @@ export default {
         sell: this.trans('@vue::word.sell'),
       });
       this.chart.setTradeLayers(this.tradeLayers ?? {});
-      await this.chart.start({ wheel: this.fill });
+      const chart = this.chart;
+      chart.listenState(() => this.$emit('state', chart.state));
+      await chart.start({ wheel: this.fill, state: this.state });
       this.drawBoundary();
       this.placeFacts();
       this.$emit('drawn', this.chart);
