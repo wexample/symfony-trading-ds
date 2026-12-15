@@ -42,6 +42,9 @@ export default {
     facts: { type: Array, default: () => [] },
     tradeLayers: { type: Object, default: null },
     state: { type: Object, default: null },
+    // How wide a bar is drawn at first, in pixels — narrower, more of them in
+    // sight: weeks of a portfolio rather than days of a market.
+    barSpace: { type: Number, default: null },
   },
 
   data() {
@@ -118,7 +121,7 @@ export default {
       this.chart.setTradeLayers(this.tradeLayers ?? {});
       const chart = this.chart;
       chart.listenState(() => this.$emit('state', chart.state));
-      await chart.start({ wheel: this.fill, state: this.state });
+      await chart.start({ wheel: this.fill, state: this.state, barSpace: this.barSpace ?? undefined });
 
       // Started again meanwhile — another market —: the new one says when.
       if (this.chart !== chart) {
