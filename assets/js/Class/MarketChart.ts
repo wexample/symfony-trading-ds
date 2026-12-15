@@ -1,6 +1,6 @@
 import { dispose, init, type Chart, type DeepPartial, type KLineData, type Period, type Styles } from 'klinecharts';
 import { readMarketChartLayers, type Layers, type Marker, type MarketChartSource, type Series } from './MarketChartLayers';
-import { registerTradingExtensions, withAlpha, SERIES_INDICATOR, SERIES_PRICE_INDICATOR, TRADE_SPAN_OVERLAY } from '../KLine/tradingExtensions';
+import { registerTradingExtensions, withAlpha, BOUNDARY_OVERLAY, SERIES_INDICATOR, SERIES_PRICE_INDICATOR, TRADE_SPAN_OVERLAY } from '../KLine/tradingExtensions';
 
 export type { MarketChartSource };
 
@@ -25,6 +25,10 @@ export type { MarketChartSource };
 const DRAWINGS = 'drawings';
 
 const MARKERS = 'markers';
+
+// The moment the chart is cut at, dragged by the reader: one, apart from the
+// drawings — never cleared with them.
+const BOUNDARY = 'boundary';
 
 const CANDLE_PANE = 'candle_pane';
 
@@ -140,6 +144,41 @@ export default class MarketChart {
 
   clearDrawings(): void {
     this.chart?.removeOverlay({ groupId: DRAWINGS });
+  }
+
+  // A moment the chart is cut at (`timestamp`, seconds since the epoch), a
+  // line the reader drags, the part before it shaded: where a calculation
+  // starts. Moved and let go, `onMove` is told the moment it was left at;
+  // none given, no line.
+  setBoundary(timestamp: number | null, label: string | null = null, onMove: ((timestamp: number) => void) | null = null): void {
+    this.chart?.removeOverlay({ groupId: BOUNDARY });
+
+    if (!this.chart || timestamp === null) {
+      return;
+    }
+
+    const color = this.theme().accent;
+    // Only its time is read; its point, its handle, held at the last price,
+    // in sight.
+    const bars = this.chart.getDataList();
+    const value = bars.length ? bars[bars.length - 1].close : 0;
+
+    this.chart.createOverlay({
+      name: BOUNDARY_OVERLAY,
+      groupId: BOUNDARY,
+      points: [{ timestamp: timestamp * 1000, value }],
+      extendData: { color, label },
+      styles: { point: { color, borderColor: color, activeColor: color, activeBorderColor: color } },
+      onPressedMoveEnd: ({ overlay }) => {
+        const moved = overlay.points[0]?.timestamp;
+
+        if (onMove && moved !== undefined) {
+          onMove(Math.round(moved / 1000));
+        }
+
+        return false;
+      },
+    });
   }
 
   // An indicator on or off: on the prices when it reads as one (`MA`,

@@ -6,9 +6,14 @@ import MarketChart from '../../js/Class/MarketChart';
 // this hands it its element and its source, follows the page's colours and
 // the events it is read again after, and starts again on another source.
 // `fill`: as high as what holds it — a zone of a workspace —, the wheel then
-// zooming it, the page having nothing to scroll under it.
+// zooming it, the page having nothing to scroll under it. `boundary`: a
+// moment the chart is cut at (seconds since the epoch), a line the reader
+// drags, the part before it shaded — `boundaryLabel` at its top —; let go,
+// `boundary` is emitted with the moment it was left at.
 export default {
   template: '#vue-template-wexample-symfony-trading-ds-bundle-components-market-chart-market-chart',
+
+  emits: ['drawn', 'boundary'],
 
   props: {
     // The market chart its layers are read as (symfony-trading's MarketChartProviderInterface).
@@ -21,6 +26,8 @@ export default {
     refresh: { type: Array, default: () => [] },
     fill: { type: Boolean, default: false },
     label: { type: String, default: null },
+    boundary: { type: Number, default: null },
+    boundaryLabel: { type: String, default: null },
   },
 
   // The library's chart lives outside vue's reactivity: a proxy around it
@@ -49,6 +56,12 @@ export default {
     scope() {
       void this.start();
     },
+    boundary() {
+      this.drawBoundary();
+    },
+    boundaryLabel() {
+      this.drawBoundary();
+    },
     // Another width: read again in place, the drawings and indicators kept.
     timeframe(timeframe) {
       if (this.chart && timeframe) {
@@ -72,7 +85,12 @@ export default {
         sell: this.trans('@vue::word.sell'),
       });
       await this.chart.start({ wheel: this.fill });
+      this.drawBoundary();
       this.$emit('drawn', this.chart);
+    },
+
+    drawBoundary() {
+      this.chart?.setBoundary(this.boundary, this.boundaryLabel, (timestamp) => this.$emit('boundary', timestamp));
     },
 
     // The tools of a bar drawn elsewhere — a board's —, handed through

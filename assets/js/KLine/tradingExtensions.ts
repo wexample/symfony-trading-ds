@@ -12,6 +12,12 @@ export type ZoneExtend = { color: string; label?: string | null };
 // A trade a provider marks (MarketChart): from its entry to its exit.
 export const TRADE_SPAN_OVERLAY = 'tradeSpan';
 
+// A moment the chart is cut at, dragged by the reader (MarketChart's
+// `setBoundary`): before it, the ignored part, shaded.
+export const BOUNDARY_OVERLAY = 'timeBoundary';
+
+export type BoundaryExtend = { color: string; label?: string | null };
+
 export type TradeSpanExtend = { color: string };
 
 // A series a provider draws along the bars (MarketChart): its values by the
@@ -96,6 +102,47 @@ export function registerTradingExtensions(): void {
           styles: { style: 'dashed', color, size: 1, dashedValue: [4, 3] },
           ignoreEvent: true,
         },
+      ];
+    },
+  });
+
+  // A moment the chart is cut at: a line the whole height of the pane,
+  // dragged left and right, the part before it shaded in its colour — what
+  // is left out of a calculation —, its label at its foot, clear of the
+  // legend at the top. Its price means nothing: only its time is read.
+  registerOverlay<BoundaryExtend>({
+    name: BOUNDARY_OVERLAY,
+    totalStep: 2,
+    needDefaultPointFigure: true,
+    needDefaultXAxisFigure: true,
+    needDefaultYAxisFigure: false,
+    createPointFigures: ({ overlay, coordinates, bounding }) => {
+      if (coordinates.length < 1) {
+        return [];
+      }
+
+      const x = coordinates[0].x;
+      const color = overlay.extendData?.color ?? '#6366f1';
+      const label = overlay.extendData?.label;
+
+      return [
+        {
+          type: 'rect',
+          attrs: { x: 0, y: 0, width: Math.max(0, x), height: bounding.height },
+          styles: { style: 'fill', color: withAlpha(color, 0.08) },
+          ignoreEvent: true,
+        },
+        {
+          type: 'line',
+          attrs: { coordinates: [{ x, y: 0 }, { x, y: bounding.height }] },
+          styles: { style: 'solid', color, size: 2 },
+        },
+        ...(label ? [{
+          type: 'text',
+          attrs: { x: x + 6, y: bounding.height - 6, text: label, baseline: 'bottom' },
+          styles: { color, size: 12, backgroundColor: 'transparent' },
+          ignoreEvent: true,
+        }] : []),
       ];
     },
   });
