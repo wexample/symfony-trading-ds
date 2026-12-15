@@ -1,6 +1,6 @@
 import { dispose, init, type Chart, type DeepPartial, type KLineData, type Period, type Styles } from 'klinecharts';
 import { mergeMarketChartLayers, readMarketChartLayers, type Candle, type Layers, type Marker, type MarketChartSource, type Series } from './MarketChartLayers';
-import { registerTradingExtensions, withAlpha, BOUNDARY_OVERLAY, SERIES_INDICATOR, SERIES_PRICE_INDICATOR, TRADE_SPAN_OVERLAY } from '../KLine/tradingExtensions';
+import { registerTradingExtensions, withAlpha, BOUNDARY_GRIP, BOUNDARY_OVERLAY, SERIES_INDICATOR, SERIES_PRICE_INDICATOR, TRADE_SPAN_OVERLAY } from '../KLine/tradingExtensions';
 
 export type { MarketChartSource };
 
@@ -36,6 +36,14 @@ const MARKERS = 'markers';
 const BOUNDARY = 'boundary';
 
 const CANDLE_PANE = 'candle_pane';
+
+const X_AXIS_PANE = 'x_axis_pane';
+
+// The width of a bar the library starts at, what `resetView` puts back.
+const DEFAULT_BAR_SPACE = 10;
+
+// How much a step of `zoom` widens or narrows the bars.
+const ZOOM_STEP = 1.25;
 
 // How many older pages a chart read again reads at most to stand where the
 // reader stood: past them, it starts from the oldest it has.
@@ -92,6 +100,12 @@ export default class MarketChart {
     this.chart = init(canvas);
     this.redraw();
     this.chart?.setZoomEnabled(options.wheel ?? false);
+    // The time scale double-clicked, the view as it was at first, as on any
+    // trading screen — the price scale's the library's own, back to fitting
+    // the prices.
+    canvas.addEventListener('dblclick', this.onDoubleClick);
+    canvas.addEventListener('pointermove', this.onPointerMove);
+    canvas.addEventListener('pointerleave', this.onPointerLeave);
 
     await this.read();
     this.feed();
@@ -143,7 +157,35 @@ export default class MarketChart {
     this.chart.setStyles(this.styles());
   }
 
+  // Closer (`1`) or farther (`-1`) by a step, about the middle of what is
+  // in sight — whether the wheel zooms or not.
+  zoom(step: 1 | -1): void {
+    const main = this.chart?.getSize(CANDLE_PANE, 'main');
+
+    if (!this.chart || !main) {
+      return;
+    }
+
+    const enabled = this.chart.isZoomEnabled();
+
+    this.chart.setZoomEnabled(true);
+    this.chart.zoomAtCoordinate(step > 0 ? ZOOM_STEP : 1 / ZOOM_STEP, { x: main.width / 2, y: main.height / 2 });
+    this.chart.setZoomEnabled(enabled);
+  }
+
+  // The view as it was at first: the bars as wide, the last one in sight.
+  resetView(): void {
+    this.chart?.setBarSpace(DEFAULT_BAR_SPACE);
+    this.chart?.scrollToRealTime();
+  }
+
   destroy(): void {
+    const canvas = this.canvas();
+
+    canvas?.removeEventListener('dblclick', this.onDoubleClick);
+    canvas?.removeEventListener('pointermove', this.onPointerMove);
+    canvas?.removeEventListener('pointerleave', this.onPointerLeave);
+
     if (this.chart) {
       dispose(this.chart);
     }
@@ -192,19 +234,6 @@ export default class MarketChart {
       points: [{ timestamp: timestamp * 1000, value }],
       extendData: { color, label },
       styles: { point: { color, borderColor: color, activeColor: color, activeBorderColor: color } },
-      // The library shows a hand over whatever it draws: the boundary moves
-      // sideways, so the arrows saying so while the pointer is on it
-      // (`market-chart--boundary`).
-      onMouseEnter: () => {
-        this.el.classList.add('market-chart--boundary');
-
-        return false;
-      },
-      onMouseLeave: () => {
-        this.el.classList.remove('market-chart--boundary');
-
-        return false;
-      },
       onPressedMoveEnd: ({ overlay }) => {
         const moved = overlay.points[0]?.timestamp;
 
@@ -234,6 +263,50 @@ export default class MarketChart {
     this.chart.createIndicator(onPrices ? { name, paneId: CANDLE_PANE } : name, onPrices);
 
     return true;
+  }
+
+  private onDoubleClick = (event: MouseEvent): void => {
+    const axis = this.chart?.getSize(X_AXIS_PANE, 'main');
+    const at = this.pointerOf(event);
+
+    if (axis && at && at.y >= axis.top && at.y < axis.top + axis.height) {
+      this.resetView();
+    }
+  };
+
+  // The library shows a hand over whatever it draws: the boundary moves
+  // sideways, so the arrows saying so while the pointer is on its grip
+  // (`market-chart--boundary`) — read from where the pointer is, at each
+  // move, so that no way out of it, a drag or an axis reached, leaves them on.
+  private onPointerMove = (event: PointerEvent): void => {
+    this.el.classList.toggle('market-chart--boundary', this.onBoundary(event));
+  };
+
+  private onPointerLeave = (): void => {
+    this.el.classList.remove('market-chart--boundary');
+  };
+
+  private onBoundary(event: MouseEvent): boolean {
+    const timestamp = this.chart?.getOverlays({ groupId: BOUNDARY })[0]?.points[0]?.timestamp;
+    const main = this.chart?.getSize(CANDLE_PANE, 'main');
+    const at = this.pointerOf(event);
+
+    if (!this.chart || timestamp === undefined || !main || !at) {
+      return false;
+    }
+
+    const x = (this.chart.convertToPixel({ timestamp }, { paneId: CANDLE_PANE }) as { x?: number }).x;
+
+    return x !== undefined
+      && at.y >= main.top && at.y < main.top + main.height
+      && Math.abs(at.x - main.left - x) <= BOUNDARY_GRIP / 2;
+  }
+
+  // Where the pointer is, in pixels from the chart's top left corner.
+  private pointerOf(event: MouseEvent): { x: number; y: number } | null {
+    const rect = this.canvas()?.getBoundingClientRect();
+
+    return rect ? { x: event.clientX - rect.left, y: event.clientY - rect.top } : null;
   }
 
   private canvas(): HTMLElement | null {

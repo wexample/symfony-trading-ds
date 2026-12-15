@@ -80,7 +80,8 @@
 }
 
 // The pointer on the line the chart is cut at (MarketChart's `setBoundary`):
-// it moves sideways — the library's hand, set inline, overridden.
+// it moves sideways — the library's hand, set inline, overridden — while
+// the pointer is on its grip, read at each move.
 .market-chart--boundary .market-chart--canvas,
 .market-chart--boundary .market-chart--canvas * {
   cursor: ew-resize !important;

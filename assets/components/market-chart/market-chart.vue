@@ -118,13 +118,22 @@ export default {
     },
 
     // The tools of a bar drawn elsewhere — a board's —, handed through
-    // whoever holds the chart: a drawing to place, the drawings cleared.
+    // whoever holds the chart: a drawing to place, the drawings cleared,
+    // a step closer or farther (`1`, `-1`), the view as it was at first.
     draw(tool) {
       this.chart?.draw(tool);
     },
 
     clearDrawings() {
       this.chart?.clearDrawings();
+    },
+
+    zoom(step) {
+      this.chart?.zoom(step);
+    },
+
+    resetView() {
+      this.chart?.resetView();
     },
 
     onUsageChange() {

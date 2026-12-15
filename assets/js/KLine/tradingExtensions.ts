@@ -19,7 +19,7 @@ export const BOUNDARY_OVERLAY = 'timeBoundary';
 export type BoundaryExtend = { color: string; label?: string | null };
 
 // How wide the band the boundary is taken by, in pixels.
-const BOUNDARY_GRIP = 14;
+export const BOUNDARY_GRIP = 14;
 
 export type TradeSpanExtend = { color: string };
 

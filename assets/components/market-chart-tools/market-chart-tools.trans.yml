@@ -11,6 +11,9 @@ en:
     label: Drawing tools and indicators
     timeframe: Width of the candles
     clear: Clear the drawings
+    zoom_in: Zoom in
+    zoom_out: Zoom out
+    reset_view: Reset the view — the bars as at first, the last one in sight
     draw:
       segment: Line
       horizontalStraightLine: Horizontal level
@@ -35,6 +38,9 @@ fr:
     label: Outils de dessin et indicateurs
     timeframe: Largeur des bougies
     clear: Effacer les dessins
+    zoom_in: Zoomer
+    zoom_out: Dézoomer
+    reset_view: Réinitialiser la vue — les bougies comme au départ, la dernière en vue
     draw:
       segment: Ligne
       horizontalStraightLine: Niveau horizontal
