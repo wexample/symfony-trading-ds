@@ -39,7 +39,8 @@ const CANDLE_PANE = 'candle_pane';
 
 const X_AXIS_PANE = 'x_axis_pane';
 
-// The width of a bar the library starts at, what `resetView` puts back.
+// The width of a bar a chart starts at when its page says none, what
+// `resetView` puts back.
 const DEFAULT_BAR_SPACE = 10;
 
 // How much a step of `zoom` widens or narrows the bars.
@@ -70,11 +71,12 @@ export type TradeLayers = { labels: boolean; lines: boolean; zones: boolean };
 
 type Theme = { text: string; line: string; accent: string; up: string; down: string; font: string };
 
-// What a reader leaves of a chart and finds again: how wide its bars are and
-// the last moment at its right edge — none while it follows the last bar —,
-// and what they drew on it, each drawing its tool and its points in time
-// (milliseconds) and price — whatever the width of the candles.
-export type MarketChartView = { barSpace: number; timestamp: number };
+// What a reader leaves of a chart and finds again: how wide its bars are —
+// kept whether they follow the last bar or not —, the last moment at its
+// right edge — null while it follows the last bar —, and what they drew on
+// it, each drawing its tool and its points in time (milliseconds) and price
+// — whatever the width of the candles.
+export type MarketChartView = { barSpace: number; timestamp: number | null };
 
 export type MarketChartDrawing = { name: string; points: Array<{ timestamp: number; value: number }> };
 
@@ -105,6 +107,8 @@ export default class MarketChart {
   // another width — is dropped, never merged into the new ones.
   private reading = 0;
   private tradeLayers: TradeLayers = { labels: true, lines: true, zones: true };
+  // The width of a bar it starts at, and goes back to (`resetView`).
+  private barSpace = DEFAULT_BAR_SPACE;
 
   constructor(
     private readonly el: HTMLElement,
@@ -123,8 +127,9 @@ export default class MarketChart {
   // once it is shown as it will stay — its bars, where the reader stood,
   // their drawings —: what a page shows a spinner over until then. Given a
   // `state` — what a reader left of it —, it opens where they stood, the
-  // older pages read as far as that, their drawings on it.
-  async start(options: { wheel?: boolean; state?: MarketChartState | null } = {}): Promise<void> {
+  // older pages read as far as that, their drawings on it; else its last
+  // bars, each `barSpace` pixels wide — narrower, more of them in sight.
+  async start(options: { wheel?: boolean; state?: MarketChartState | null; barSpace?: number } = {}): Promise<void> {
     const canvas = this.canvas();
 
     if (!canvas) {
@@ -135,6 +140,8 @@ export default class MarketChart {
     this.chart = init(canvas);
     this.redraw();
     this.chart?.setZoomEnabled(options.wheel ?? false);
+    this.barSpace = options.barSpace ?? DEFAULT_BAR_SPACE;
+    this.chart?.setBarSpace(this.barSpace);
     // The time scale double-clicked, the view as it was at first, as on any
     // trading screen — the price scale's the library's own, back to fitting
     // the prices.
@@ -222,8 +229,8 @@ export default class MarketChart {
     this.chart.setStyles(this.styles());
   }
 
-  // Closer (`1`) or farther (`-1`) by a step, about the middle of what is
-  // in sight — whether the wheel zooms or not.
+  // Closer (`1`) or farther (`-1`) by a step — whether the wheel zooms or
+  // not.
   zoom(step: 1 | -1): void {
     const main = this.chart?.getSize(CANDLE_PANE, 'main');
 
@@ -232,10 +239,18 @@ export default class MarketChart {
     }
 
     const enabled = this.chart.isZoomEnabled();
+    // Following the last bar, about it — it stays at the right edge, no gap
+    // left after it —; else about the middle of what is in sight.
+    const bars = this.chart.getDataList();
+    const last = this.currentView()?.timestamp === null && bars.length
+      ? (this.chart.convertToPixel({ timestamp: bars[bars.length - 1].timestamp }, { paneId: CANDLE_PANE }) as { x?: number }).x
+      : undefined;
 
     this.chart.setZoomEnabled(true);
-    this.chart.zoomAtCoordinate(step > 0 ? ZOOM_STEP : 1 / ZOOM_STEP, { x: main.width / 2, y: main.height / 2 });
+    this.chart.zoomAtCoordinate(step > 0 ? ZOOM_STEP : 1 / ZOOM_STEP, { x: last ?? main.width / 2, y: main.height / 2 });
     this.chart.setZoomEnabled(enabled);
+    // The library tells its own zooms, not those asked of it.
+    this.tellState();
   }
 
   // Some of the trades' marks alone — many trades, their labels over each
@@ -247,8 +262,9 @@ export default class MarketChart {
 
   // The view as it was at first: the bars as wide, the last one in sight.
   resetView(): void {
-    this.chart?.setBarSpace(DEFAULT_BAR_SPACE);
+    this.chart?.setBarSpace(this.barSpace);
     this.chart?.scrollToRealTime();
+    this.tellState();
   }
 
   destroy(): void {
@@ -488,9 +504,8 @@ export default class MarketChart {
     });
   }
 
-  // The width of a bar and the last bar at the right edge, when the reader
-  // has moved away from the last bar there is; nothing kept while they
-  // follow it.
+  // The width of a bar, and the last bar at the right edge when the reader
+  // has moved away from the last bar there is.
   private keepView(): void {
     this.kept = this.currentView();
   }
@@ -507,9 +522,7 @@ export default class MarketChart {
     // bar further, a chart put back would stand a bar later each time.
     const right = Math.min(bars.length + 1, Math.ceil(this.chart.getVisibleRange().realTo)) - 2;
 
-    return right >= 0 && right < bars.length - 1
-      ? { barSpace: this.chart.getBarSpace().bar, timestamp: bars[right].timestamp }
-      : null;
+    return { barSpace: this.chart.getBarSpace().bar, timestamp: right >= 0 && right < bars.length - 1 ? bars[right].timestamp : null };
   }
 
   private restoreView(): void {
@@ -518,7 +531,9 @@ export default class MarketChart {
     }
 
     this.chart.setBarSpace(this.kept.barSpace);
-    this.chart.scrollToTimestamp(this.kept.timestamp);
+    if (this.kept.timestamp !== null) {
+      this.chart.scrollToTimestamp(this.kept.timestamp);
+    }
   }
 
   // The page before a moment (seconds) merged with the layers held: its

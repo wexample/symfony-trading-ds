@@ -1,8 +1,11 @@
 {#- The reader's tools for a market chart, one bar, each acting on the
     chart in place: the width of the candles (`timeframes`), read again
-    without leaving the page; drawings placed with the pointer (`tools`);
-    then, asked for apart (`indicators`), the library's own indicators
-    switched on and off.
+    without leaving the page; with `tools`, the view — closer, farther, as at
+    first —, what is drawn of the trades (`trades`: their labels, lines,
+    zones, each switched on and off), then, past a separator, drawings placed
+    with the pointer; then, asked for apart (`indicators`), the library's own
+    indicators switched on and off. The same as the workshop's bar, in the
+    same order.
 
     Over the chart when the chart draws it (`floating`); anywhere else — the
     page's bar — when the page does, naming the chart it acts on (`for`, the
@@ -32,6 +35,26 @@
         </div>
         {%- endif -%}
         {%- if tools|default(false) -%}
+        <div class="toolbar--group">
+            {{ button('ph:bold/magnifying-glass-plus', '@component::tools.zoom_in' | trans, { icon_only: true, class: 'button--flat button--compact', 'data-market-chart-zoom': '1' }) }}
+            {{ button('ph:bold/magnifying-glass-minus', '@component::tools.zoom_out' | trans, { icon_only: true, class: 'button--flat button--compact', 'data-market-chart-zoom': '-1' }) }}
+            {{ button('ph:bold/arrow-counter-clockwise', '@component::tools.reset_view' | trans, { icon_only: true, class: 'button--flat button--compact', 'data-market-chart-reset': '1' }) }}
+            {%- if trades|default(false) -%}
+                {#- Each a toggle, checked by the chart once it knows what the
+                    reader left on (market-chart.ts). -#}
+                {{ button_menu('ph:bold/stack', '@component::tools.trades' | trans, ['labels', 'lines', 'zones']|map(layer => {
+                    label: ('@component::tools.trades_' ~ layer) | trans,
+                    value: layer,
+                    box: true,
+                    checked: true,
+                }), {
+                    class: 'button--flat button--compact market-chart--trade-layers',
+                    icon_only: true,
+                    menu_align: floating|default(false) ? 'right' : 'left',
+                }) }}
+            {%- endif -%}
+        </div>
+        <span class="toolbar--separator" aria-hidden="true"></span>
         <div class="toolbar--group">
             {%- for tool, glyph in { segment: 'ph:bold/line-segment', horizontalStraightLine: 'ph:bold/arrows-horizontal', fibonacciLine: 'ph:bold/chart-line-up', tradingZone: 'ph:bold/rectangle' } -%}
                 {{ button(glyph, ('@component::tools.draw.' ~ tool) | trans, { icon_only: true, class: 'button--flat button--compact', 'data-market-chart-draw': tool }) }}

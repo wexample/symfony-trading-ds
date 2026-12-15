@@ -7,11 +7,12 @@ use Twig\TwigFunction;
 use Wexample\SymfonyDesignSystem\Twig\AbstractTemplateExtension;
 
 /**
- * - `market_chart(source, { scope, symbol, timeframe, title, label, height, fill, tools, indicators, lazy, refresh })`: a
+ * - `market_chart(source, { scope, symbol, timeframe, title, label, height, fill, tools, trades, indicators, bar_space, lazy, refresh })`: a
  *   market's candles drawn by KLineCharts, the trades marked on them
  *   and the series drawn along, all three read from the api as the layers of
- *   the market chart `source` (symfony-trading's MarketChartProviderInterface).
- * - `market_chart_tools(for, { timeframe, timeframes, tools, indicators, class })`:
+ *   the market chart `source` (symfony-trading's MarketChartProviderInterface);
+ *   the zoom, where the reader stood and their drawings kept for them.
+ * - `market_chart_tools(for, { timeframe, timeframes, tools, trades, indicators, class })`:
  *   the bar of its tools drawn where the page wants it — its own bar —,
  *   acting in place on the chart whose `id` is `for`.
  */
@@ -40,8 +41,10 @@ class MarketChartExtension extends AbstractTemplateExtension
                             'class' => $options['class'] ?? null,
                             // As high as what holds it — a zone —, no card round it.
                             'fill' => (bool) ($options['fill'] ?? false),
-                            // The reader's drawing tools over the chart.
+                            // The reader's tools over the chart: the view, the drawings.
                             'tools' => (bool) ($options['tools'] ?? false),
+                            // What is drawn of its trades chosen there: a chart marking some.
+                            'trades' => (bool) ($options['trades'] ?? false),
                             // The library's own indicators beside them, switched on and off:
                             // asked for only, an application computing its own would show two
                             // kinds of lines no one tells apart.
@@ -68,6 +71,9 @@ class MarketChartExtension extends AbstractTemplateExtension
                             'refresh' => array_values((array) ($options['refresh'] ?? [])),
                             // Filling its frame, the wheel zooms it: nothing to scroll under it.
                             'fill' => (bool) ($options['fill'] ?? false),
+                            // The width of a bar it opens at, in pixels, the reader having
+                            // left nothing; none, the library's.
+                            'barSpace' => isset($options['bar_space']) ? (float) $options['bar_space'] : null,
                         ]
                     );
                 },
@@ -92,6 +98,7 @@ class MarketChartExtension extends AbstractTemplateExtension
                             'timeframe' => $options['timeframe'] ?? null,
                             'timeframes' => array_values((array) ($options['timeframes'] ?? [])),
                             'tools' => (bool) ($options['tools'] ?? false),
+                            'trades' => (bool) ($options['trades'] ?? false),
                             'indicators' => (bool) ($options['indicators'] ?? false),
                             'floating' => (bool) ($options['floating'] ?? false),
                             'class' => $options['class'] ?? null,

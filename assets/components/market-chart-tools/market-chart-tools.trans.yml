@@ -14,6 +14,10 @@ en:
     zoom_in: Zoom in
     zoom_out: Zoom out
     reset_view: Reset the view — the bars as at first, the last one in sight
+    trades: Trades shown
+    trades_labels: Labels
+    trades_lines: Entry → exit lines
+    trades_zones: Zones
     draw:
       segment: Line
       horizontalStraightLine: Horizontal level
@@ -41,6 +45,10 @@ fr:
     zoom_in: Zoomer
     zoom_out: Dézoomer
     reset_view: Réinitialiser la vue — les bougies comme au départ, la dernière en vue
+    trades: Affichage des trades
+    trades_labels: Étiquettes
+    trades_lines: Traits entrée → sortie
+    trades_zones: Zones
     draw:
       segment: Ligne
       horizontalStraightLine: Niveau horizontal
