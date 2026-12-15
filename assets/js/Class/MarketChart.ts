@@ -47,6 +47,9 @@ type Theme = { text: string; line: string; accent: string; up: string; down: str
 export default class MarketChart {
   private chart: Chart | null = null;
   private layers: Layers = { candles: [], markers: [], series: [] };
+  // Where the reader stood before the bars were read again: put back once
+  // they are (`keepView`, `restoreView`).
+  private kept: { barSpace: number; timestamp: number } | null = null;
 
   constructor(
     private readonly el: HTMLElement,
@@ -78,11 +81,19 @@ export default class MarketChart {
     this.feed();
   }
 
-  // Read again: the bars and what is drawn of them; the reader's drawings stay.
+  // Read again: the bars and what is drawn of them; the reader's drawings
+  // stay, and so does where they stood — the width of a bar, the last bar
+  // they saw at the right edge —, a chart following the last bar following
+  // it still.
   async refresh(): Promise<void> {
+    this.keepView();
     await this.read();
     this.feed();
     this.chart?.resetData();
+    // Each load the library makes meanwhile — a symbol, a period, the
+    // data reset, each one loading the bars again — is put back where the
+    // reader stood: kept until the last.
+    this.kept = null;
   }
 
   // Another width of the candles, read again in place: the reader's
@@ -194,11 +205,40 @@ export default class MarketChart {
         callback(type === 'init' ? bars : [], false);
 
         if (type === 'init') {
+          this.restoreView();
           this.drawSeries(theme);
           this.mark();
         }
       },
     });
+  }
+
+  // The width of a bar and the last bar at the right edge, when the reader
+  // has moved away from the last bar there is; nothing kept while they
+  // follow it.
+  private keepView(): void {
+    this.kept = null;
+
+    const bars = this.chart?.getDataList() ?? [];
+
+    if (!this.chart || !bars.length) {
+      return;
+    }
+
+    const right = Math.min(bars.length, Math.ceil(this.chart.getVisibleRange().realTo)) - 1;
+
+    if (right >= 0 && right < bars.length - 1) {
+      this.kept = { barSpace: this.chart.getBarSpace().bar, timestamp: bars[right].timestamp };
+    }
+  }
+
+  private restoreView(): void {
+    if (!this.chart || !this.kept) {
+      return;
+    }
+
+    this.chart.setBarSpace(this.kept.barSpace);
+    this.chart.scrollToTimestamp(this.kept.timestamp);
   }
 
   private candleBars(): KLineData[] {
