@@ -38,7 +38,7 @@
         <div class="toolbar--group">
             {{ button('ph:bold/magnifying-glass-plus', '@component::tools.zoom_in' | trans, { icon_only: true, class: 'button--flat button--compact', 'data-market-chart-zoom': '1' }) }}
             {{ button('ph:bold/magnifying-glass-minus', '@component::tools.zoom_out' | trans, { icon_only: true, class: 'button--flat button--compact', 'data-market-chart-zoom': '-1' }) }}
-            {{ button('ph:bold/arrow-counter-clockwise', '@component::tools.reset_view' | trans, { icon_only: true, class: 'button--flat button--compact', 'data-market-chart-reset': '1' }) }}
+            {{ button('ph:bold/frame-corners', '@component::tools.reset_view' | trans, { icon_only: true, class: 'button--flat button--compact', 'data-market-chart-reset': '1' }) }}
             {%- if trades|default(false) -%}
                 {#- Each a toggle, checked by the chart once it knows what the
                     reader left on (market-chart.ts). -#}
