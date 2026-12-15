@@ -21,7 +21,8 @@ export type BoundaryExtend = { color: string; label?: string | null };
 // How wide the band the boundary is taken by, in pixels.
 export const BOUNDARY_GRIP = 14;
 
-export type TradeSpanExtend = { color: string };
+// `zone` and `line` drawn unless set to false: a chart showing one of them alone.
+export type TradeSpanExtend = { color: string; zone?: boolean; line?: boolean };
 
 // A series a provider draws along the bars (MarketChart): its values by the
 // bar's timestamp, in `extendData`; on the prices or in a pane of its own.
@@ -93,18 +94,18 @@ export function registerTradingExtensions(): void {
       const color = overlay.extendData?.color ?? '#6366f1';
 
       return [
-        {
+        ...(overlay.extendData?.zone === false ? [] : [{
           type: 'rect',
           attrs: { x: Math.min(entry.x, exit.x), y: Math.min(entry.y, exit.y), width: Math.max(1, Math.abs(exit.x - entry.x)), height: Math.max(1, Math.abs(exit.y - entry.y)) },
           styles: { style: 'fill', color: withAlpha(color, 0.14) },
           ignoreEvent: true,
-        },
-        {
+        }]),
+        ...(overlay.extendData?.line === false ? [] : [{
           type: 'line',
           attrs: { coordinates: [entry, exit] },
           styles: { style: 'dashed', color, size: 1, dashedValue: [4, 3] },
           ignoreEvent: true,
-        },
+        }]),
       ];
     },
   });

@@ -12,7 +12,9 @@ import MarketChart from '../../js/Class/MarketChart';
 // `boundary` is emitted with the moment it was left at. `facts`: a few lines
 // laid over the chart at the foot of the prices — `{ label, value, tone }`,
 // `tone` `up`, `down` or `warning` colouring the value —, in the chart's face: what a
-// page says of what the chart shows.
+// page says of what the chart shows. `tradeLayers`: what is drawn of the
+// trades — `{ labels, lines, zones }`, each on unless false (MarketChart's
+// `TradeLayers`).
 export default {
   template: '#vue-template-wexample-symfony-trading-ds-bundle-components-market-chart-market-chart',
 
@@ -32,6 +34,7 @@ export default {
     boundary: { type: Number, default: null },
     boundaryLabel: { type: String, default: null },
     facts: { type: Array, default: () => [] },
+    tradeLayers: { type: Object, default: null },
   },
 
   data() {
@@ -77,6 +80,12 @@ export default {
     boundaryLabel() {
       this.drawBoundary();
     },
+    tradeLayers: {
+      deep: true,
+      handler(layers) {
+        this.chart?.setTradeLayers(layers ?? {});
+      },
+    },
     // Another width: read again in place, the drawings and indicators kept.
     timeframe(timeframe) {
       if (this.chart && timeframe) {
@@ -99,6 +108,7 @@ export default {
         buy: this.trans('@vue::word.buy'),
         sell: this.trans('@vue::word.sell'),
       });
+      this.chart.setTradeLayers(this.tradeLayers ?? {});
       await this.chart.start({ wheel: this.fill });
       this.drawBoundary();
       this.placeFacts();

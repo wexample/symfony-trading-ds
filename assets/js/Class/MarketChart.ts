@@ -63,6 +63,11 @@ const PERIODS: Record<string, Period> = {
 // The design system's categories a series without a colour of its own takes, in turn.
 const SERIES_CATEGORIES = ['blue-jeans', 'mint', 'sunflower', 'lavender', 'bittersweet', 'aqua', 'pink-rose', 'grapefruit'];
 
+// What is drawn of the trades: the label of each order (`labels`), the
+// dashed line from entry to exit (`lines`), the ground of the time held
+// (`zones`) — each on unless set off.
+export type TradeLayers = { labels: boolean; lines: boolean; zones: boolean };
+
 type Theme = { text: string; line: string; accent: string; up: string; down: string; font: string };
 
 export default class MarketChart {
@@ -74,6 +79,7 @@ export default class MarketChart {
   // Counted at each feeding: an older page arriving after the bars were read
   // again is not the chart's any more.
   private fed = 0;
+  private tradeLayers: TradeLayers = { labels: true, lines: true, zones: true };
 
   constructor(
     private readonly el: HTMLElement,
@@ -171,6 +177,13 @@ export default class MarketChart {
     this.chart.setZoomEnabled(true);
     this.chart.zoomAtCoordinate(step > 0 ? ZOOM_STEP : 1 / ZOOM_STEP, { x: main.width / 2, y: main.height / 2 });
     this.chart.setZoomEnabled(enabled);
+  }
+
+  // Some of the trades' marks alone — many trades, their labels over each
+  // other —, drawn again at once.
+  setTradeLayers(layers: Partial<TradeLayers>): void {
+    this.tradeLayers = { ...this.tradeLayers, ...layers };
+    this.mark();
   }
 
   // The view as it was at first: the bars as wide, the last one in sight.
@@ -479,15 +492,19 @@ export default class MarketChart {
 
     this.chart.removeOverlay({ groupId: MARKERS });
 
-    tradesOf(this.layers.markers).forEach(([entry, exit]) => this.chart?.createOverlay({
-      name: TRADE_SPAN_OVERLAY,
-      groupId: MARKERS,
-      lock: true,
-      points: [entry, exit].map((marker) => ({ timestamp: marker.time * 1000, value: marker.price })),
-      extendData: { color: colorOf(exit) },
-    }));
+    const { labels, lines, zones } = this.tradeLayers;
 
-    this.layers.markers.forEach((marker) => {
+    if (lines || zones) {
+      tradesOf(this.layers.markers).forEach(([entry, exit]) => this.chart?.createOverlay({
+        name: TRADE_SPAN_OVERLAY,
+        groupId: MARKERS,
+        lock: true,
+        points: [entry, exit].map((marker) => ({ timestamp: marker.time * 1000, value: marker.price })),
+        extendData: { color: colorOf(exit), line: lines, zone: zones },
+      }));
+    }
+
+    (labels ? this.layers.markers : []).forEach((marker) => {
       const color = colorOf(marker);
 
       this.chart?.createOverlay({
