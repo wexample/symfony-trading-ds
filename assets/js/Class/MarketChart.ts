@@ -1,5 +1,5 @@
 import { dispose, init, type Chart, type DeepPartial, type KLineData, type Period, type Styles } from 'klinecharts';
-import { readMarketChartLayers, type Layers, type Marker, type MarketChartSource, type Series } from './MarketChartLayers';
+import { mergeMarketChartLayers, readMarketChartLayers, type Candle, type Layers, type Marker, type MarketChartSource, type Series } from './MarketChartLayers';
 import { registerTradingExtensions, withAlpha, BOUNDARY_OVERLAY, SERIES_INDICATOR, SERIES_PRICE_INDICATOR, TRADE_SPAN_OVERLAY } from '../KLine/tradingExtensions';
 
 export type { MarketChartSource };
@@ -20,6 +20,11 @@ export type { MarketChartSource };
 // A chart of series alone — an account's worth, no market under it — draws
 // its first series as the area the candles would have been, the others as
 // lines beside it, in their pane.
+//
+// The candles come a page at a time: the last ones first, then, each time
+// the reader scrolls back to the first one held, the page before it — the
+// trades and the series of its period with it —, until one brings no older
+// candle.
 
 // The reader's drawings, one group: cleared together.
 const DRAWINGS = 'drawings';
@@ -31,6 +36,10 @@ const MARKERS = 'markers';
 const BOUNDARY = 'boundary';
 
 const CANDLE_PANE = 'candle_pane';
+
+// How many older pages a chart read again reads at most to stand where the
+// reader stood: past them, it starts from the oldest it has.
+const PAGES_TO_REACH = 20;
 
 // What a timeframe is to the library.
 const PERIODS: Record<string, Period> = {
@@ -54,6 +63,9 @@ export default class MarketChart {
   // Where the reader stood before the bars were read again: put back once
   // they are (`keepView`, `restoreView`).
   private kept: { barSpace: number; timestamp: number } | null = null;
+  // Counted at each feeding: an older page arriving after the bars were read
+  // again is not the chart's any more.
+  private fed = 0;
 
   constructor(
     private readonly el: HTMLElement,
@@ -92,6 +104,7 @@ export default class MarketChart {
   async refresh(): Promise<void> {
     this.keepView();
     await this.read();
+    await this.reach(this.kept?.timestamp ?? null);
     this.feed();
     this.chart?.resetData();
     // Each load the library makes meanwhile — a symbol, a period, the
@@ -261,10 +274,28 @@ export default class MarketChart {
     this.chart.setStyles({ candle: { tooltip: { title: { show: Boolean(this.options.symbol) } } } } as DeepPartial<Styles>);
     this.chart.setSymbol({ ticker: this.options.symbol ?? '', pricePrecision: precisionOf(bars.map((bar) => bar.close)) });
     this.chart.setPeriod(PERIODS[this.options.timeframe ?? ''] ?? periodOf(times));
+    const fed = ++this.fed;
+
     this.chart.setDataLoader({
-      // The whole history at once: the api serves a period, not pages of it.
-      getBars: ({ type, callback }) => {
-        callback(type === 'init' ? bars : [], false);
+      // A page at a time, the older ones as the reader scrolls back to them
+      // (`forward`, the library's word for before): a chart of series alone
+      // has them all at once.
+      getBars: async ({ type, timestamp, callback }) => {
+        if (type === 'forward' && !base && timestamp !== null) {
+          const older = await this.readOlder(timestamp / 1000);
+
+          if (fed !== this.fed) {
+            return;
+          }
+
+          callback(this.candleBars(older), { forward: older.length > 0 });
+          this.drawSeries(theme);
+          this.mark();
+
+          return;
+        }
+
+        callback(type === 'init' ? bars : [], { forward: type === 'init' && !base && bars.length > 0 });
 
         if (type === 'init') {
           this.restoreView();
@@ -303,8 +334,31 @@ export default class MarketChart {
     this.chart.scrollToTimestamp(this.kept.timestamp);
   }
 
-  private candleBars(): KLineData[] {
-    return this.layers.candles.map((candle) => ({
+  // The page before a moment (seconds) merged with the layers held: its
+  // candles older than those held, none once there are no more.
+  private async readOlder(before: number): Promise<Candle[]> {
+    const page = await readMarketChartLayers(this.app, this.options, before);
+    const older = page.candles.filter((candle) => candle.time < before);
+
+    this.layers = mergeMarketChartLayers({ ...page, candles: older }, this.layers);
+
+    return older;
+  }
+
+  // Older pages read until the moment the reader stood at (milliseconds) is
+  // held — `PAGES_TO_REACH` at most —: a chart read again shows it again.
+  private async reach(timestamp: number | null): Promise<void> {
+    for (let page = 0; timestamp !== null && page < PAGES_TO_REACH; page++) {
+      const first = this.layers.candles[0]?.time;
+
+      if (first === undefined || timestamp >= first * 1000 || !(await this.readOlder(first)).length) {
+        return;
+      }
+    }
+  }
+
+  private candleBars(candles: Candle[] = this.layers.candles): KLineData[] {
+    return candles.map((candle) => ({
       timestamp: candle.time * 1000,
       open: candle.open,
       high: candle.high,

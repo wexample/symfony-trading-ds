@@ -5,7 +5,9 @@ export type UTCTimestamp = number;
 // entities is read — through the repositories generated from Candle,
 // TradeMarker and TimeSeriesPoint, which know their endpoints — for
 // MarketChart to draw. A failure is thrown,
-// not drawn as an empty chart.
+// not drawn as an empty chart. `before` (seconds) asks for the page before
+// that moment — the chart scrolled back past its first candle —, merged
+// with those held (`mergeMarketChartLayers`).
 
 export type MarketChartSource = {
   // The market chart its layers are read as, from symfony-trading's endpoints.
@@ -29,12 +31,13 @@ export type Series = { key: string; name: string; pane: number; color: string | 
 
 export type Layers = { candles: Candle[]; markers: Marker[]; series: Series[] };
 
-export async function readMarketChartLayers(app: any, options: MarketChartSource): Promise<Layers> {
+export async function readMarketChartLayers(app: any, options: MarketChartSource, before: UTCTimestamp | null = null): Promise<Layers> {
   const client = app.getService('api').client;
   const query = {
     chart: options.source,
     ...(options.scope ? { scope: options.scope } : {}),
     ...(options.timeframe ? { timeframe: options.timeframe } : {}),
+    ...(before !== null ? { to: new Date(before * 1000).toISOString() } : {}),
   };
   const [candles, markers, points] = await Promise.all(
     ['candle', 'tradeMarker', 'timeSeriesPoint'].map((name) => client.getRepository(name).fetchList({ query }) as Promise<any[]>)
@@ -61,6 +64,28 @@ export async function readMarketChartLayers(app: any, options: MarketChartSource
       }))
       .sort((first, second) => first.time - second.time),
     series: seriesOf(points),
+  };
+}
+
+// An older page and the layers held, one: the candles and each series'
+// points in time order, a marker given twice — a provider giving all its
+// markers with each page — kept once; a series' name, pane and colour the
+// latest's.
+export function mergeMarketChartLayers(older: Layers, held: Layers): Layers {
+  const markerKey = (marker: Marker) => [marker.time, marker.side, marker.price, marker.trade ?? marker.label ?? ''].join('|');
+  const markers = new Map<string, Marker>();
+  [...older.markers, ...held.markers].forEach((marker) => markers.set(markerKey(marker), marker));
+
+  const series = new Map<string, Series>();
+  [...older.series, ...held.series].forEach((item) => {
+    const known = series.get(item.key);
+    series.set(item.key, { ...item, points: known ? [...known.points, ...item.points] : item.points });
+  });
+
+  return {
+    candles: ascending([...older.candles, ...held.candles]),
+    markers: [...markers.values()].sort((first, second) => first.time - second.time),
+    series: [...series.values()].map((item) => ({ ...item, points: ascending(item.points) })),
   };
 }
 
