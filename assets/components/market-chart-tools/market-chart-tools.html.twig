@@ -7,12 +7,12 @@
     indicators switched on and off. The same as the workshop's bar, in the
     same order.
 
-    Over the chart when the chart draws it (`floating`); anywhere else — the
-    page's bar — when the page does, naming the chart it acts on (`for`, the
-    chart's `id`). -#}
+    At the chart's head when the chart draws it; anywhere else — the page's
+    bar — when the page does, naming the chart it acts on (`for`, the chart's
+    `id`). -#}
 {%- set timeframes = timeframes|default([]) -%}
 {%- if tools|default(false) or timeframes is not empty -%}
-    <div class="toolbar toolbar--compact market-chart--tools{{ floating|default(false) ? ' market-chart--tools--floating' }}{% if class|default(null) %} {{ class }}{% endif %}"
+    <div class="toolbar toolbar--compact market-chart--tools{% if class|default(null) %} {{ class }}{% endif %}"
          role="toolbar"
          aria-label="{{ '@component::tools.label' | trans }}"
          {%- if for|default(null) %} data-market-chart-for="{{ for }}"{% endif %}>
@@ -30,7 +30,7 @@
             }), {
                 value: timeframe ? ('@component::timeframe.' ~ timeframe) | trans : null,
                 class: 'button--flat button--compact',
-                menu_align: floating|default(false) ? 'right' : 'left',
+                menu_align: 'left',
             }) }}
         </div>
         {%- endif -%}
@@ -50,7 +50,7 @@
                 }), {
                     class: 'button--flat button--compact market-chart--trade-layers',
                     icon_only: true,
-                    menu_align: floating|default(false) ? 'right' : 'left',
+                    menu_align: 'left',
                 }) }}
             {%- endif -%}
         </div>

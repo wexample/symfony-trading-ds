@@ -100,7 +100,6 @@ class MarketChartExtension extends AbstractTemplateExtension
                             'tools' => (bool) ($options['tools'] ?? false),
                             'trades' => (bool) ($options['trades'] ?? false),
                             'indicators' => (bool) ($options['indicators'] ?? false),
-                            'floating' => (bool) ($options['floating'] ?? false),
                             'class' => $options['class'] ?? null,
                         ]
                     );

@@ -12,10 +12,11 @@
 <div class="market-chart{{ fill|default(false) ? ' market-chart--fill' }}{% if class|default(null) %} {{ class }}{% endif %}"
      {%- if id|default(null) %} data-market-chart-id="{{ id }}"{% endif %}
      {%- if height|default(null) %} style="--market-chart-height: {{ height }}"{% endif %}>
-    {#- Its tools over it, when the page asks the chart for them; a page
-        putting them in its own bar draws them there (market_chart_tools()). -#}
+    {#- Its tools in a bar at its head, when the page asks the chart for
+        them — a zone's head bar —; a page putting them in its own bar draws
+        them there (market_chart_tools()). -#}
     {%- if tools|default(false) or timeframes|default([]) is not empty -%}
-        {{ market_chart_tools(null, { timeframe: timeframe|default(null), timeframes: timeframes|default([]), tools: tools|default(false), trades: trades|default(false), indicators: indicators|default(false), floating: true }) }}
+        {{ market_chart_tools(null, { timeframe: timeframe|default(null), timeframes: timeframes|default([]), tools: tools|default(false), trades: trades|default(false), indicators: indicators|default(false), class: 'zone--head' }) }}
     {%- endif -%}
     <div class="market-chart--canvas"
          role="img"

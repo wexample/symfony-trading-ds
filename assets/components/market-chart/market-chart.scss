@@ -1,4 +1,5 @@
 @use '@wexample/symfony-design-system/css/shapes/block';
+@use '@wexample/symfony-design-system/css/shapes/zone';
 // The chart takes the width it is given and a height of its own, which a page
 // sets through --market-chart-height. Everything inside the canvas is
 // KLineCharts' canvas, coloured from the roles of the system and written in
@@ -30,19 +31,10 @@
   }
 }
 
-// The reader's tools, over the chart at its top right when the chart draws
-// them (`floating`), on a ground of the surface; in a page's own bar, a bar
-// of the design system like any other.
-.market-chart--tools--floating {
-  position: absolute;
-  z-index: 3;
-  top: var(--space-2);
-  right: 5rem;
-  gap: var(--space-2);
-  padding: var(--space-1);
-  border-radius: var(--radius-box);
-  background: color-mix(in srgb, var(--surface-3) 88%, transparent);
-  box-shadow: var(--shadow-1, none);
+// The reader's tools at its head (`zone--head`), or in a page's own bar: a
+// bar of the design system like any other, standing against the chart.
+.market-chart > .market-chart--tools {
+  flex: none;
 }
 
 // Nothing to draw: a placeholder the chart's height, as symfony-charts-ds's
