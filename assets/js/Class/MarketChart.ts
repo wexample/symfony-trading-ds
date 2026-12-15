@@ -157,7 +157,8 @@ export default class MarketChart {
       return;
     }
 
-    const color = this.theme().accent;
+    // Discreet: in the muted colour of the chart's texts, not the accent.
+    const color = this.theme().text;
     // Only its time is read; its point, its handle, held at the last price,
     // in sight.
     const bars = this.chart.getDataList();
