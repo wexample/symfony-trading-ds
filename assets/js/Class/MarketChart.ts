@@ -169,6 +169,19 @@ export default class MarketChart {
       points: [{ timestamp: timestamp * 1000, value }],
       extendData: { color, label },
       styles: { point: { color, borderColor: color, activeColor: color, activeBorderColor: color } },
+      // The library shows a hand over whatever it draws: the boundary moves
+      // sideways, so the arrows saying so while the pointer is on it
+      // (`market-chart--boundary`).
+      onMouseEnter: () => {
+        this.el.classList.add('market-chart--boundary');
+
+        return false;
+      },
+      onMouseLeave: () => {
+        this.el.classList.remove('market-chart--boundary');
+
+        return false;
+      },
       onPressedMoveEnd: ({ overlay }) => {
         const moved = overlay.points[0]?.timestamp;
 

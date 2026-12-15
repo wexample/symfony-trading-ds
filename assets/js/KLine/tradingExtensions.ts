@@ -18,6 +18,9 @@ export const BOUNDARY_OVERLAY = 'timeBoundary';
 
 export type BoundaryExtend = { color: string; label?: string | null };
 
+// How wide the band the boundary is taken by, in pixels.
+const BOUNDARY_GRIP = 14;
+
 export type TradeSpanExtend = { color: string };
 
 // A series a provider draws along the bars (MarketChart): its values by the
@@ -107,13 +110,14 @@ export function registerTradingExtensions(): void {
   });
 
   // A moment the chart is cut at: a line the whole height of the pane,
-  // dragged left and right, the part before it shaded in its colour — what
-  // is left out of a calculation —, its label at its foot, clear of the
-  // legend at the top. Its price means nothing: only its time is read.
+  // dragged left and right — by a band wider than it, easy to take, and no
+  // handle of its own —, the part before it shaded in its colour — what is
+  // left out of a calculation —, its label at its foot, clear of the legend
+  // at the top. Its price means nothing: only its time is read.
   registerOverlay<BoundaryExtend>({
     name: BOUNDARY_OVERLAY,
     totalStep: 2,
-    needDefaultPointFigure: true,
+    needDefaultPointFigure: false,
     needDefaultXAxisFigure: true,
     needDefaultYAxisFigure: false,
     createPointFigures: ({ overlay, coordinates, bounding }) => {
@@ -136,6 +140,12 @@ export function registerTradingExtensions(): void {
           type: 'line',
           attrs: { coordinates: [{ x, y: 0 }, { x, y: bounding.height }] },
           styles: { style: 'solid', color, size: 2 },
+        },
+        // What the pointer takes it by: a band either side of the line.
+        {
+          type: 'rect',
+          attrs: { x: x - BOUNDARY_GRIP / 2, y: 0, width: BOUNDARY_GRIP, height: bounding.height },
+          styles: { style: 'fill', color: 'rgba(0, 0, 0, 0)' },
         },
         ...(label ? [{
           type: 'text',
