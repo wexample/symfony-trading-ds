@@ -13,8 +13,9 @@ export type UTCTimestamp = number;
 // An indicator the reader added to the chart (market-chart-indicators): its
 // id, theirs; its kind, one the application offers; its settings. Its series
 // are drawn by the provider along its own (symfony-trading's
-// `AbstractMarketChartProvider::indicators()`).
-export type ChartIndicator = { id: string; type: string; parameters: Record<string, string | number> };
+// `AbstractMarketChartProvider::indicators()`). One `hidden` for a while
+// keeps its settings and is not asked for.
+export type ChartIndicator = { id: string; type: string; parameters: Record<string, string | number>; hidden?: boolean };
 
 export type MarketChartSource = {
   // The market chart its layers are read as, from symfony-trading's endpoints.
@@ -62,7 +63,8 @@ export async function readMarketChartLayers(app: any, options: MarketChartSource
   // The indicators asked with the series, the zones and the segments alone:
   // the candles and the trades know nothing of them; none asked, no zone nor
   // segment either.
-  const indicators = options.indicators?.length ? { indicators: JSON.stringify(options.indicators) } : null;
+  const drawn = (options.indicators ?? []).filter((indicator) => !indicator.hidden).map(({ id, type, parameters }) => ({ id, type, parameters }));
+  const indicators = drawn.length ? { indicators: JSON.stringify(drawn) } : null;
   const [candles, markers, points, zones, segments] = await Promise.all([
     ...['candle', 'tradeMarker'].map((name) => client.getRepository(name).fetchList({ query }) as Promise<any[]>),
     client.getRepository('timeSeriesPoint').fetchList({ query: { ...query, ...(indicators ?? {}) } }) as Promise<any[]>,

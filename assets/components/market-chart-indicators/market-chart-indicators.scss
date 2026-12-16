@@ -59,6 +59,13 @@
   white-space: nowrap;
 }
 
+// One hidden for a while: its name dimmed and struck through, its settings
+// kept.
+.market-chart-indicators--item--hidden .market-chart-indicators--name {
+  opacity: 0.5;
+  text-decoration: line-through;
+}
+
 .market-chart-indicators--settings {
   display: grid;
   grid-template-columns: 1fr 1fr;

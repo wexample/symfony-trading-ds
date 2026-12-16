@@ -3,6 +3,8 @@ en:
   shown: Indicators on the chart
   add: Add an indicator…
   settings: Settings
+  hide: Hide for now
+  show: Show again
   remove: Remove
 
 fr:
@@ -10,4 +12,6 @@ fr:
   shown: Indicateurs sur le graphique
   add: Ajouter un indicateur…
   settings: Réglages
+  hide: Masquer pour l'instant
+  show: Afficher de nouveau
   remove: Retirer

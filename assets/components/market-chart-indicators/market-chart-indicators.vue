@@ -6,12 +6,12 @@ import { floatingCompute } from '@wexample/symfony-design-system/js/Helper/Float
 // trading screen, a field of a bar of its tools as a version's is
 // (version-field): a select of the kinds to add — its face saying how many
 // are on the chart —, and beside it, once there are some, a button opening a
-// panel that lists them, each set in place, its settings under it, or taken
-// off. The kinds offered are the
+// panel that lists them, each hidden for a while — its settings kept, not
+// drawn —, set in place, its settings under it, or taken off. The kinds offered are the
 // application's (`catalogue`: `{ key, label, overlay, parameters }`, each
 // setting `{ key, label, kind, default, min, max, step, choices }`, `kind`
 // `integer`, `decimal` or `choice`), what is on the chart whoever holds it
-// says (`indicators`: `{ id, type, parameters }`), told back whole at each
+// says (`indicators`: `{ id, type, parameters, hidden }`), told back whole at each
 // change (`change`) — what the chart reads its series with
 // (MarketChartLayers' `ChartIndicator`).
 export default {
@@ -114,6 +114,11 @@ export default {
         this.$refs.panel?.hidePopover?.();
       }
       this.tell(left);
+    },
+
+    // Hidden, its settings kept for later; shown again as it was.
+    hide(id) {
+      this.tell(this.indicators.map((one) => (one.id === id ? { ...one, hidden: !one.hidden } : one)));
     },
 
     edit(id) {

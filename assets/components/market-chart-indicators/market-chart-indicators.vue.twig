@@ -7,8 +7,8 @@
 {%- block vue_body -%}
     {#- A field of the bar, as a version's: the kinds to add in a select —
         its face says how many are on the chart —, and, once there are
-        some, a button beside it opening those on the chart, each set or
-        taken off in place. -#}
+        some, a button beside it opening those on the chart, each hidden
+        for a while, set or taken off in place. -#}
     <div class="market-chart-indicators form--input-group" ref="anchor">
         <select class="form--input form--input--select market-chart-indicators--add"
                 :aria-label="trans('@vue::add')"
@@ -25,9 +25,14 @@
                    @click="toggle"></ds-button>
         <div ref="panel" class="market-chart-indicators--panel" popover="auto" role="dialog" :aria-label="trans('@vue::shown')">
             <ul class="market-chart-indicators--list">
-                <li v-for="item in shown" :key="item.id" class="market-chart-indicators--item">
+                <li v-for="item in shown" :key="item.id"
+                    :class="['market-chart-indicators--item', { 'market-chart-indicators--item--hidden': item.hidden }]">
                     <div class="market-chart-indicators--row">
                         <span class="market-chart-indicators--name">[[ nameOf(item) ]]</span>
+                        <ds-button :icon="item.hidden ? 'ph:bold/eye-slash' : 'ph:bold/eye'"
+                                   :label="trans(item.hidden ? '@vue::show' : '@vue::hide')" icon-only
+                                   extra-class="button--flat button--compact"
+                                   @click="hide(item.id)"></ds-button>
                         <ds-button icon="ph:bold/sliders-horizontal" :label="trans('@vue::settings')" icon-only
                                    :pressed="editing === item.id"
                                    extra-class="button--flat button--compact"
