@@ -1,8 +1,8 @@
 import { dispose, init, type Chart, type DeepPartial, type KLineData, type Period, type Styles } from 'klinecharts';
-import { mergeMarketChartLayers, readMarketChartLayers, type Candle, type Layers, type Marker, type MarketChartSource, type Series } from './MarketChartLayers';
+import { mergeMarketChartLayers, readMarketChartLayers, type Candle, type ChartIndicator, type Layers, type Marker, type MarketChartSource, type Series } from './MarketChartLayers';
 import { registerTradingExtensions, withAlpha, BOUNDARY_GRIP, BOUNDARY_OVERLAY, SERIES_INDICATOR, SERIES_PRICE_INDICATOR, TRADE_SPAN_OVERLAY } from '../KLine/tradingExtensions';
 
-export type { MarketChartSource };
+export type { ChartIndicator, MarketChartSource };
 
 // A market chart drawn by KLineCharts (Apache 2.0, no mark of its own) into
 // an element: candles, the trades marked on them, the series drawn along —
@@ -215,6 +215,13 @@ export default class MarketChart {
   // drawings and the indicators stay — they stand in time and price.
   async setTimeframe(timeframe: string): Promise<void> {
     this.options = { ...this.options, timeframe };
+    await this.refresh();
+  }
+
+  // The indicators the reader added, drawn in place of those before: read
+  // again where they stand, their drawings kept.
+  async setIndicators(indicators: ChartIndicator[]): Promise<void> {
+    this.options = { ...this.options, indicators };
     await this.refresh();
   }
 

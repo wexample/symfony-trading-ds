@@ -1,0 +1,63 @@
+// The panel of a chart's indicators, floating over the page in the top layer
+// (a `popover`), under the button that opens it: the menus' own ground and
+// shadow, wide enough to set a setting in place.
+.market-chart-indicators {
+  display: inline-flex;
+}
+
+.market-chart-indicators--panel {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  border: 0;
+  padding: var(--space-3);
+  width: 20rem;
+  max-height: min(32rem, 80vh);
+  overflow: auto;
+  font-size: var(--font-size-3);
+  color: inherit;
+  background: var(--surface-3);
+  box-shadow: var(--shadow-float);
+  border-radius: var(--radius-box);
+}
+
+.market-chart-indicators--panel:popover-open {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.market-chart-indicators--none {
+  margin: 0;
+  color: var(--text-color-secondary);
+}
+
+.market-chart-indicators--list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.market-chart-indicators--row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.market-chart-indicators--name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.market-chart-indicators--settings {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+  padding: var(--space-2) 0 var(--space-1);
+}

@@ -9,6 +9,12 @@ export type UTCTimestamp = number;
 // that moment — the chart scrolled back past its first candle —, merged
 // with those held (`mergeMarketChartLayers`).
 
+// An indicator the reader added to the chart (market-chart-indicators): its
+// id, theirs; its kind, one the application offers; its settings. Its series
+// are drawn by the provider along its own (symfony-trading's
+// `AbstractMarketChartProvider::indicators()`).
+export type ChartIndicator = { id: string; type: string; parameters: Record<string, string | number> };
+
 export type MarketChartSource = {
   // The market chart its layers are read as, from symfony-trading's endpoints.
   source: string;
@@ -19,6 +25,8 @@ export type MarketChartSource = {
   symbol?: string | null;
   // The width of its candles, for a provider offering several.
   timeframe?: string | null;
+  // The indicators the reader added to it, drawn with its series.
+  indicators?: ChartIndicator[] | null;
 };
 
 export type Candle = { time: UTCTimestamp; open: number; high: number; low: number; close: number; volume: number | null };
@@ -39,8 +47,10 @@ export async function readMarketChartLayers(app: any, options: MarketChartSource
     ...(options.timeframe ? { timeframe: options.timeframe } : {}),
     ...(before !== null ? { to: new Date(before * 1000).toISOString() } : {}),
   };
+  // The indicators asked with the series alone: the candles and the trades know nothing of them.
+  const indicators = options.indicators?.length ? { indicators: JSON.stringify(options.indicators) } : {};
   const [candles, markers, points] = await Promise.all(
-    ['candle', 'tradeMarker', 'timeSeriesPoint'].map((name) => client.getRepository(name).fetchList({ query }) as Promise<any[]>)
+    ['candle', 'tradeMarker', 'timeSeriesPoint'].map((name) => client.getRepository(name).fetchList({ query: name === 'timeSeriesPoint' ? { ...query, ...indicators } : query }) as Promise<any[]>)
   );
   const read = (entity: any, name: string) => entity.getDataValue(name);
 

@@ -1,0 +1,61 @@
+{%- extends '@WexampleSymfonyDesignSystemBundle/components/_abstract/vue/vue.vue.twig' -%}
+
+{%- block vue_require -%}
+    {{- vue_require(render_pass, '@WexampleSymfonyDesignSystemBundle/components/button') -}}
+{%- endblock -%}
+
+{%- block vue_body -%}
+    {#- A button opening the panel of the chart's indicators: those on it,
+        each set or taken off in place, then the others to add. -#}
+    <div class="market-chart-indicators">
+        <span ref="anchor" class="market-chart-indicators--anchor">
+            <ds-button icon="ph:bold/function"
+                       :label="shown.length ? `${trans('@vue::menu')} (${shown.length})` : trans('@vue::menu')"
+                       icon-only
+                       extra-class="button--flat button--compact"
+                       @click="toggle"></ds-button>
+        </span>
+        <div ref="panel" class="market-chart-indicators--panel" popover="auto" role="dialog" :aria-label="trans('@vue::menu')">
+            <p v-if="!shown.length" class="market-chart-indicators--none">[[ trans('@vue::none') ]]</p>
+            <ul v-else class="market-chart-indicators--list">
+                <li v-for="item in shown" :key="item.id" class="market-chart-indicators--item">
+                    <div class="market-chart-indicators--row">
+                        <span class="market-chart-indicators--name">[[ nameOf(item) ]]</span>
+                        <ds-button icon="ph:bold/sliders-horizontal" :label="trans('@vue::settings')" icon-only
+                                   :pressed="editing === item.id"
+                                   extra-class="button--flat button--compact"
+                                   @click="edit(item.id)"></ds-button>
+                        <ds-button icon="ph:bold/x" :label="trans('@vue::remove')" icon-only
+                                   extra-class="button--flat button--compact"
+                                   @click="remove(item.id)"></ds-button>
+                    </div>
+                    <div v-if="editing === item.id" class="market-chart-indicators--settings form--fields">
+                        <label v-for="parameter in kinds[item.type].parameters" :key="parameter.key" class="form--group">
+                            <span class="form--label">[[ parameter.label ]]</span>
+                            <select v-if="parameter.kind === 'choice'"
+                                    class="form--input form--input--select"
+                                    :value="valueOf(item, parameter)"
+                                    @change="set(item, parameter, $event.target.value)">
+                                <option v-for="choice in parameter.choices" :key="choice.value" :value="choice.value">[[ choice.label ]]</option>
+                            </select>
+                            <input v-else
+                                   class="form--input"
+                                   type="number"
+                                   :min="parameter.min"
+                                   :max="parameter.max"
+                                   :step="parameter.step"
+                                   :value="valueOf(item, parameter)"
+                                   @change="set(item, parameter, $event.target.value)">
+                        </label>
+                    </div>
+                </li>
+            </ul>
+            <select class="form--input form--input--select market-chart-indicators--add"
+                    :aria-label="trans('@vue::add')"
+                    @change="add($event.target.value); $event.target.value = ''">
+                <option value="">[[ trans('@vue::add') ]]</option>
+                <option v-for="kind in catalogue" :key="kind.key" :value="kind.key">[[ kind.label ]]</option>
+            </select>
+        </div>
+    </div>
+{%- endblock -%}

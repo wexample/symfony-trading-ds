@@ -14,7 +14,9 @@ import MarketChart from '../../js/Class/MarketChart';
 // `tone` `up`, `down` or `warning` colouring the value —, in the chart's face: what a
 // page says of what the chart shows. `tradeLayers`: what is drawn of the
 // trades — `{ labels, lines, zones }`, each on unless false (MarketChart's
-// `TradeLayers`). `drawn` is emitted once it is shown as it will stay — its
+// `TradeLayers`). `indicators`: those the reader added — `{ id, type,
+// parameters }` (MarketChartLayers' `ChartIndicator`), market-chart-indicators
+// setting them —, drawn along its series, read again when they change. `drawn` is emitted once it is shown as it will stay — its
 // bars, where the reader stood, their drawings —, what a page shows a
 // spinner over until then. `state`: what a reader left of it — its view, their
 // drawings (MarketChart's `MarketChartState`) —, the chart opening there;
@@ -41,6 +43,7 @@ export default {
     boundaryLabel: { type: String, default: null },
     facts: { type: Array, default: () => [] },
     tradeLayers: { type: Object, default: null },
+    indicators: { type: Array, default: null },
     state: { type: Object, default: null },
     // How wide a bar is drawn at first, in pixels — narrower, more of them in
     // sight: weeks of a portfolio rather than days of a market.
@@ -90,6 +93,14 @@ export default {
     boundaryLabel() {
       this.drawBoundary();
     },
+    indicators: {
+      deep: true,
+      handler(indicators, before) {
+        if (JSON.stringify(indicators ?? []) !== JSON.stringify(before ?? [])) {
+          void this.chart?.setIndicators(indicators ?? []).then(() => this.placeFacts());
+        }
+      },
+    },
     tradeLayers: {
       deep: true,
       handler(layers) {
@@ -114,6 +125,7 @@ export default {
         scope: this.scope,
         symbol: this.symbol,
         timeframe: this.timeframe,
+        indicators: this.indicators ?? [],
       }, {
         buy: this.trans('@vue::word.buy'),
         sell: this.trans('@vue::word.sell'),
