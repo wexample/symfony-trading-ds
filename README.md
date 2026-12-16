@@ -1,6 +1,6 @@
 # symfony-trading-ds
 
-Version: 9.0.2
+Version: 9.0.3
 
 Design-system side of symfony-trading: market charts drawn with Lightweight Charts
 
