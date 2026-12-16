@@ -12,6 +12,10 @@ export type ZoneExtend = { color: string; label?: string | null };
 // A trade a provider marks (MarketChart): from its entry to its exit.
 export const TRADE_SPAN_OVERLAY = 'tradeSpan';
 
+// A zone a provider draws over the prices (MarketChart): between two prices,
+// from a moment to another — a gap left, a block turned from, a sweep's wick.
+export const CHART_ZONE_OVERLAY = 'chartZone';
+
 // A moment the chart is cut at, dragged by the reader (MarketChart's
 // `setBoundary`): before it, the ignored part, shaded.
 export const BOUNDARY_OVERLAY = 'timeBoundary';
@@ -106,6 +110,44 @@ export function registerTradingExtensions(): void {
           styles: { style: 'dashed', color, size: 1, dashedValue: [4, 3] },
           ignoreEvent: true,
         }]),
+      ];
+    },
+  });
+
+  // A zone a provider draws, its two corners — its start at its high, its
+  // end at its low —: a light ground of its colour edged with it, its label
+  // in its upper corner. Drawn, not handled: no handle, no drag, no pointer.
+  registerOverlay<ZoneExtend>({
+    name: CHART_ZONE_OVERLAY,
+    totalStep: 3,
+    lock: true,
+    needDefaultPointFigure: false,
+    needDefaultXAxisFigure: false,
+    needDefaultYAxisFigure: false,
+    createPointFigures: ({ overlay, coordinates }) => {
+      if (coordinates.length < 2) {
+        return [];
+      }
+
+      const [first, second] = coordinates;
+      const color = overlay.extendData?.color ?? '#6366f1';
+      const x = Math.min(first.x, second.x);
+      const y = Math.min(first.y, second.y);
+      const label = overlay.extendData?.label;
+
+      return [
+        {
+          type: 'rect',
+          attrs: { x, y, width: Math.max(2, Math.abs(second.x - first.x)), height: Math.max(1, Math.abs(second.y - first.y)) },
+          styles: { style: 'stroke_fill', color: withAlpha(color, 0.14), borderColor: withAlpha(color, 0.6), borderSize: 1 },
+          ignoreEvent: true,
+        },
+        ...(label ? [{
+          type: 'text',
+          attrs: { x: x + 3, y: y + 2, text: label, baseline: 'top' },
+          styles: { color, size: 10, backgroundColor: 'transparent' },
+          ignoreEvent: true,
+        }] : []),
       ];
     },
   });
