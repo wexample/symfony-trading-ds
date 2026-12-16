@@ -80,7 +80,11 @@ export type MarketChartView = { barSpace: number; timestamp: number | null };
 
 export type MarketChartDrawing = { name: string; points: Array<{ timestamp: number; value: number }> };
 
-export type MarketChartState = { view: MarketChartView | null; drawings: MarketChartDrawing[] };
+// The height of each pane under the prices the reader resized — a curve's,
+// by its pane's id (`series_pane_1`) —, in pixels: the prices take the rest.
+export type MarketChartPanes = Record<string, number>;
+
+export type MarketChartState = { view: MarketChartView | null; drawings: MarketChartDrawing[]; panes?: MarketChartPanes };
 
 export default class MarketChart {
   private chart: Chart | null = null;
@@ -90,6 +94,9 @@ export default class MarketChart {
   private kept: MarketChartView | null = null;
   // What a chart started with a state draws once its bars are in.
   private pendingDrawings: MarketChartDrawing[] = [];
+  // The panes under the prices as the reader sized them: given again to each
+  // pane drawn anew — a curve read again, the chart started with a state.
+  private paneHeights: MarketChartPanes = {};
   // Told when the reader changed the view or the drawings (`listenState`).
   private stateListener: (() => void) | null = null;
   // Nothing told while the chart puts back what it was started with: the
@@ -150,8 +157,11 @@ export default class MarketChart {
     canvas.addEventListener('pointerleave', this.onPointerLeave);
     this.chart?.subscribeAction('onZoom', this.tellState);
     this.chart?.subscribeAction('onScroll', this.tellState);
+    // A pane under the prices resized: its height kept, then told.
+    this.chart?.subscribeAction('onPaneDrag', this.onPaneDrag);
 
     this.kept = options.state?.view ?? null;
+    this.paneHeights = { ...(options.state?.panes ?? {}) };
     this.pendingDrawings = options.state?.drawings ?? [];
     this.restoring = true;
     const shown = new Promise<void>((resolve) => {
@@ -163,9 +173,11 @@ export default class MarketChart {
     await shown;
   }
 
-  // What the reader left of it now: where they stand, what they drew.
+  // What the reader left of it now: where they stand, what they drew, how
+  // high they made the panes under the prices.
   get state(): MarketChartState {
     return {
+      panes: { ...this.paneHeights },
       view: this.currentView(),
       drawings: (this.chart?.getOverlays({ groupId: DRAWINGS }) ?? []).map((overlay) => ({
         name: overlay.name,
@@ -323,6 +335,30 @@ export default class MarketChart {
       this.stateListener?.();
     }
   };
+
+  private onPaneDrag = (): void => {
+    this.paneHeights = this.currentPaneHeights();
+    this.tellState();
+  };
+
+  // The panes under the prices as they stand: neither the prices' nor the
+  // time axis's, which take what is left.
+  private currentPaneHeights(): MarketChartPanes {
+    const panes = this.chart?.getPaneOptions();
+
+    return Object.fromEntries((Array.isArray(panes) ? panes : [])
+      .filter((pane) => pane.id !== CANDLE_PANE && pane.id !== X_AXIS_PANE)
+      .map((pane) => [pane.id, pane.height]));
+  }
+
+  // Each pane there is given the height the reader left it at.
+  private sizePanes(): void {
+    Object.entries(this.paneHeights).forEach(([id, height]) => {
+      if (this.chart?.getPaneOptions(id)) {
+        this.chart.setPaneOptions({ id, height });
+      }
+    });
+  }
 
   // A moment the chart is cut at (`timestamp`, seconds since the epoch), a
   // line the reader drags, the part before it shaded: where a calculation
@@ -484,6 +520,7 @@ export default class MarketChart {
 
           callback(this.candleBars(older), { forward: older.length > 0 });
           this.drawSeries(theme);
+          this.sizePanes();
           this.mark();
 
           return;
@@ -497,6 +534,7 @@ export default class MarketChart {
           this.pendingDrawings.splice(0).forEach((drawing) => this.drawing(drawing));
           this.restoring = false;
           this.drawSeries(theme);
+          this.sizePanes();
           this.mark();
           this.shown();
         }

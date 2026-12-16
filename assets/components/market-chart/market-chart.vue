@@ -120,7 +120,12 @@ export default {
       });
       this.chart.setTradeLayers(this.tradeLayers ?? {});
       const chart = this.chart;
-      chart.listenState(() => this.$emit('state', chart.state));
+      // Each change told — a pane resized among them, the prices' foot moved
+      // with it: the facts follow it.
+      chart.listenState(() => {
+        this.placeFacts();
+        this.$emit('state', chart.state);
+      });
       await chart.start({ wheel: this.fill, state: this.state, barSpace: this.barSpace ?? undefined });
 
       // Started again meanwhile — another market —: the new one says when.
