@@ -115,8 +115,8 @@ export function registerTradingExtensions(): void {
   });
 
   // A zone a provider draws, its two corners — its start at its high, its
-  // end at its low —: a light ground of its colour edged with it, its label
-  // in its upper corner. Drawn, not handled: no handle, no drag, no pointer.
+  // end at its low —: a light ground of its colour, no edge, its label in
+  // its upper corner. Drawn, not handled: no handle, no drag, no pointer.
   registerOverlay<ZoneExtend>({
     name: CHART_ZONE_OVERLAY,
     totalStep: 3,
@@ -139,7 +139,7 @@ export function registerTradingExtensions(): void {
         {
           type: 'rect',
           attrs: { x, y, width: Math.max(2, Math.abs(second.x - first.x)), height: Math.max(1, Math.abs(second.y - first.y)) },
-          styles: { style: 'stroke_fill', color: withAlpha(color, 0.14), borderColor: withAlpha(color, 0.6), borderSize: 1 },
+          styles: { style: 'fill', color: withAlpha(color, 0.14) },
           ignoreEvent: true,
         },
         ...(label ? [{
