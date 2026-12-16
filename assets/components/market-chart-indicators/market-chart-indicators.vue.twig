@@ -5,19 +5,26 @@
 {%- endblock -%}
 
 {%- block vue_body -%}
-    {#- A button opening the panel of the chart's indicators: those on it,
-        each set or taken off in place, then the others to add. -#}
-    <div class="market-chart-indicators">
-        <span ref="anchor" class="market-chart-indicators--anchor">
-            <ds-button icon="ph:bold/function"
-                       :label="shown.length ? `${trans('@vue::menu')} (${shown.length})` : trans('@vue::menu')"
-                       icon-only
-                       extra-class="button--flat button--compact"
-                       @click="toggle"></ds-button>
-        </span>
-        <div ref="panel" class="market-chart-indicators--panel" popover="auto" role="dialog" :aria-label="trans('@vue::menu')">
-            <p v-if="!shown.length" class="market-chart-indicators--none">[[ trans('@vue::none') ]]</p>
-            <ul v-else class="market-chart-indicators--list">
+    {#- A field of the bar, as a version's: the kinds to add in a select —
+        its face says how many are on the chart —, and, once there are
+        some, a button beside it opening those on the chart, each set or
+        taken off in place. -#}
+    <div class="market-chart-indicators form--input-group" ref="anchor">
+        <select class="form--input form--input--select market-chart-indicators--add"
+                :aria-label="trans('@vue::add')"
+                :title="trans('@vue::add')"
+                @change="add($event.target.value); $event.target.value = ''">
+            <option value="">[[ shown.length ? `${trans('@vue::menu')} (${shown.length})` : trans('@vue::menu') ]]</option>
+            <option v-for="kind in catalogue" :key="kind.key" :value="kind.key">[[ kind.label ]]</option>
+        </select>
+        <ds-button v-if="shown.length"
+                   icon="ph:bold/sliders-horizontal"
+                   :label="trans('@vue::shown')"
+                   icon-only
+                   extra-class="button--flat button--compact"
+                   @click="toggle"></ds-button>
+        <div ref="panel" class="market-chart-indicators--panel" popover="auto" role="dialog" :aria-label="trans('@vue::shown')">
+            <ul class="market-chart-indicators--list">
                 <li v-for="item in shown" :key="item.id" class="market-chart-indicators--item">
                     <div class="market-chart-indicators--row">
                         <span class="market-chart-indicators--name">[[ nameOf(item) ]]</span>
@@ -50,12 +57,6 @@
                     </div>
                 </li>
             </ul>
-            <select class="form--input form--input--select market-chart-indicators--add"
-                    :aria-label="trans('@vue::add')"
-                    @change="add($event.target.value); $event.target.value = ''">
-                <option value="">[[ trans('@vue::add') ]]</option>
-                <option v-for="kind in catalogue" :key="kind.key" :value="kind.key">[[ kind.label ]]</option>
-            </select>
         </div>
     </div>
 {%- endblock -%}

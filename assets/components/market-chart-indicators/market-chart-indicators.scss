@@ -1,8 +1,17 @@
-// The panel of a chart's indicators, floating over the page in the top layer
-// (a `popover`), under the button that opens it: the menus' own ground and
+@use '@wexample/symfony-design-system/css/shapes/form/base';
+@use '@wexample/symfony-design-system/css/shapes/form/select';
+@use '@wexample/symfony-design-system/css/shapes/form/addon';
+@use '@wexample/symfony-design-system/css/shapes/form/field';
+
+// A field of the bar as a version's (version-field), as wide as what it
+// says; the panel of the indicators on the chart floating over the page in
+// the top layer (a `popover`), under the field: the menus' own ground and
 // shadow, wide enough to set a setting in place.
 .market-chart-indicators {
+  flex: none;
   display: inline-flex;
+  align-items: center;
+  width: auto;
 }
 
 .market-chart-indicators--panel {
@@ -25,11 +34,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-}
-
-.market-chart-indicators--none {
-  margin: 0;
-  color: var(--text-color-secondary);
 }
 
 .market-chart-indicators--list {

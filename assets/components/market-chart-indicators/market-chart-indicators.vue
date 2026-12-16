@@ -3,9 +3,11 @@ import DsButton from '@wexample/symfony-design-system/components/button/button.v
 import { floatingCompute } from '@wexample/symfony-design-system/js/Helper/FloatingHelper';
 
 // The indicators a reader adds to a market chart and takes off it, as on any
-// trading screen, in a bar of its tools: a button opening a panel that lists
-// those on the chart — each set in place, its settings under it, or taken
-// off — and offers the others to add. The kinds offered are the
+// trading screen, a field of a bar of its tools as a version's is
+// (version-field): a select of the kinds to add — its face saying how many
+// are on the chart —, and beside it, once there are some, a button opening a
+// panel that lists them, each set in place, its settings under it, or taken
+// off. The kinds offered are the
 // application's (`catalogue`: `{ key, label, overlay, parameters }`, each
 // setting `{ key, label, kind, default, min, max, step, choices }`, `kind`
 // `integer`, `decimal` or `choice`), what is on the chart whoever holds it
@@ -62,7 +64,15 @@ export default {
         return;
       }
 
-      panel.showPopover();
+      this.open();
+    },
+
+    open() {
+      const panel = this.$refs.panel;
+
+      if (panel && !panel.matches(':popover-open')) {
+        panel.showPopover();
+      }
       this.place();
     },
 
@@ -79,7 +89,8 @@ export default {
       panel.style.top = `${at.top}px`;
     },
 
-    // Added with its defaults, its settings open: what most readers change first.
+    // Added with its defaults, its settings open in the panel: what most
+    // readers change first.
     add(key) {
       const kind = this.kinds[key];
 
@@ -92,10 +103,17 @@ export default {
 
       this.editing = id;
       this.tell([...this.indicators, { id, type: key, parameters }]);
+      this.$nextTick(() => this.open());
     },
 
+    // The last one taken off, the panel goes with its button.
     remove(id) {
-      this.tell(this.indicators.filter((item) => item.id !== id));
+      const left = this.indicators.filter((item) => item.id !== id);
+
+      if (!left.length) {
+        this.$refs.panel?.hidePopover?.();
+      }
+      this.tell(left);
     },
 
     edit(id) {

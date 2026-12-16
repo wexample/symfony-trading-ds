@@ -1,13 +1,13 @@
 en:
   menu: Indicators
+  shown: Indicators on the chart
   add: Add an indicator…
-  none: No indicator on the chart.
   settings: Settings
   remove: Remove
 
 fr:
   menu: Indicateurs
+  shown: Indicateurs sur le graphique
   add: Ajouter un indicateur…
-  none: Aucun indicateur sur le graphique.
   settings: Réglages
   remove: Retirer
