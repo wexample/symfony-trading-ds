@@ -680,7 +680,7 @@ export default class MarketChart {
         groupId: ZONES,
         lock: true,
         points: [{ timestamp: zone.from * 1000, value: zone.high }, { timestamp: end, value: zone.low }],
-        extendData: { color, label: zone.label },
+        extendData: { color, label: zone.label, opacity: zone.opacity },
       });
     });
   }

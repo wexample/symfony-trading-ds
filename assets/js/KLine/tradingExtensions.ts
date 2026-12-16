@@ -7,7 +7,8 @@ import { registerIndicator, registerOverlay, type KLineData } from 'klinecharts'
 // placed, its handles and its dragging the library's; `registerIndicator`,
 // computed on the bars and drawn in its pane.
 
-export type ZoneExtend = { color: string; label?: string | null };
+// `opacity` how solid its ground is, from 0 to 1: the zone's own, else its kind's.
+export type ZoneExtend = { color: string; label?: string | null; opacity?: number | null };
 
 // A trade a provider marks (MarketChart): from its entry to its exit.
 export const TRADE_SPAN_OVERLAY = 'tradeSpan';
@@ -139,7 +140,7 @@ export function registerTradingExtensions(): void {
         {
           type: 'rect',
           attrs: { x, y, width: Math.max(2, Math.abs(second.x - first.x)), height: Math.max(1, Math.abs(second.y - first.y)) },
-          styles: { style: 'fill', color: withAlpha(color, 0.14) },
+          styles: { style: 'fill', color: withAlpha(color, overlay.extendData?.opacity ?? 0.14) },
           ignoreEvent: true,
         },
         ...(label ? [{

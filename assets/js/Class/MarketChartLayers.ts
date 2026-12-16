@@ -38,9 +38,10 @@ export type Marker = { time: UTCTimestamp; side: 'buy' | 'sell'; price: number; 
 export type Series = { key: string; name: string; pane: number; color: string | null; points: { time: UTCTimestamp; value: number }[] };
 
 // A zone over the candles (symfony-trading's ChartZone): between `low` and
-// `high`, from `from` to `to` — on to the last candle while `to` is null —;
-// zones of one kind share their `series`.
-export type Zone = { series: string; from: UTCTimestamp; to: UTCTimestamp | null; low: number; high: number; label: string | null; color: string | null };
+// `high`, from `from` to `to` — on to the last candle while `to` is null —,
+// its ground as solid as `opacity` says, the chart's own when null; zones of
+// one kind share their `series`.
+export type Zone = { series: string; from: UTCTimestamp; to: UTCTimestamp | null; low: number; high: number; label: string | null; color: string | null; opacity: number | null };
 
 export type Layers = { candles: Candle[]; markers: Marker[]; series: Series[]; zones: Zone[] };
 
@@ -90,6 +91,7 @@ export async function readMarketChartLayers(app: any, options: MarketChartSource
       high: read(zone, 'high'),
       label: read(zone, 'label') ?? null,
       color: read(zone, 'color') ?? null,
+      opacity: read(zone, 'opacity') ?? null,
     })),
   };
 }
