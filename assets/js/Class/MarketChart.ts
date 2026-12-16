@@ -1,6 +1,6 @@
 import { dispose, init, type Chart, type DeepPartial, type KLineData, type Period, type Styles } from 'klinecharts';
 import { mergeMarketChartLayers, readMarketChartLayers, type Candle, type ChartIndicator, type Layers, type Marker, type MarketChartSource, type Series } from './MarketChartLayers';
-import { registerTradingExtensions, withAlpha, BOUNDARY_GRIP, BOUNDARY_OVERLAY, CHART_ZONE_OVERLAY, SERIES_INDICATOR, SERIES_PRICE_INDICATOR, TRADE_SPAN_OVERLAY } from '../KLine/tradingExtensions';
+import { registerTradingExtensions, withAlpha, BOUNDARY_GRIP, BOUNDARY_OVERLAY, CHART_SEGMENT_OVERLAY, CHART_ZONE_OVERLAY, SERIES_INDICATOR, SERIES_PRICE_INDICATOR, TRADE_SPAN_OVERLAY } from '../KLine/tradingExtensions';
 
 export type { ChartIndicator, MarketChartSource };
 
@@ -33,6 +33,9 @@ const MARKERS = 'markers';
 
 // The zones a provider draws over the candles, one group: drawn again together.
 const ZONES = 'zones';
+
+// The straight lines a provider draws over the candles, one group: drawn again together.
+const SEGMENTS = 'segments';
 
 // The moment the chart is cut at, dragged by the reader: one, apart from the
 // drawings — never cleared with them.
@@ -91,7 +94,7 @@ export type MarketChartState = { view: MarketChartView | null; drawings: MarketC
 
 export default class MarketChart {
   private chart: Chart | null = null;
-  private layers: Layers = { candles: [], markers: [], series: [], zones: [] };
+  private layers: Layers = { candles: [], markers: [], series: [], zones: [], segments: [] };
   // Where the reader stood before the bars were read again: put back once
   // they are (`keepView`, `restoreView`).
   private kept: MarketChartView | null = null;
@@ -531,6 +534,7 @@ export default class MarketChart {
           callback(this.candleBars(older), { forward: older.length > 0 });
           this.drawSeries(theme);
           this.drawZones(theme);
+          this.drawSegments(theme);
           this.sizePanes();
           this.mark();
 
@@ -546,6 +550,7 @@ export default class MarketChart {
           this.restoring = false;
           this.drawSeries(theme);
           this.drawZones(theme);
+          this.drawSegments(theme);
           this.sizePanes();
           this.mark();
           this.shown();
@@ -681,6 +686,29 @@ export default class MarketChart {
         lock: true,
         points: [{ timestamp: zone.from * 1000, value: zone.high }, { timestamp: end, value: zone.low }],
         extendData: { color, label: zone.label, opacity: zone.opacity },
+      });
+    });
+  }
+
+  // Each segment a straight line over the prices, in its colour — or the
+  // accent —, from its start to its end; drawn over the zones, under the
+  // trades.
+  private drawSegments(theme: Theme): void {
+    if (!this.chart) {
+      return;
+    }
+
+    this.chart.removeOverlay({ groupId: SEGMENTS });
+
+    const style = getComputedStyle(this.el);
+
+    this.layers.segments.forEach((segment) => {
+      this.chart!.createOverlay({
+        name: CHART_SEGMENT_OVERLAY,
+        groupId: SEGMENTS,
+        lock: true,
+        points: [{ timestamp: segment.from * 1000, value: segment.start }, { timestamp: segment.to * 1000, value: segment.end }],
+        extendData: { color: (segment.color && style.getPropertyValue(`--cat-${segment.color}-9`).trim()) || theme.accent, label: segment.label },
       });
     });
   }

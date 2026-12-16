@@ -17,6 +17,13 @@ export const TRADE_SPAN_OVERLAY = 'tradeSpan';
 // from a moment to another — a gap left, a block turned from, a sweep's wick.
 export const CHART_ZONE_OVERLAY = 'chartZone';
 
+// A straight line a provider draws over the prices (MarketChart): from a
+// price at a moment to another at another — a trend line —, its label at its
+// end.
+export const CHART_SEGMENT_OVERLAY = 'chartSegment';
+
+export type SegmentExtend = { color: string; label?: string | null };
+
 // A moment the chart is cut at, dragged by the reader (MarketChart's
 // `setBoundary`): before it, the ignored part, shaded.
 export const BOUNDARY_OVERLAY = 'timeBoundary';
@@ -146,6 +153,42 @@ export function registerTradingExtensions(): void {
         ...(label ? [{
           type: 'text',
           attrs: { x: x + 3, y: y + 2, text: label, baseline: 'top' },
+          styles: { color, size: 10, backgroundColor: 'transparent' },
+          ignoreEvent: true,
+        }] : []),
+      ];
+    },
+  });
+
+  // A straight line a provider draws, its two ends: in its colour, its
+  // label just past its end. Drawn, not handled: no handle, no drag, no
+  // pointer.
+  registerOverlay<SegmentExtend>({
+    name: CHART_SEGMENT_OVERLAY,
+    totalStep: 3,
+    lock: true,
+    needDefaultPointFigure: false,
+    needDefaultXAxisFigure: false,
+    needDefaultYAxisFigure: false,
+    createPointFigures: ({ overlay, coordinates }) => {
+      if (coordinates.length < 2) {
+        return [];
+      }
+
+      const [start, end] = coordinates;
+      const color = overlay.extendData?.color ?? '#6366f1';
+      const label = overlay.extendData?.label;
+
+      return [
+        {
+          type: 'line',
+          attrs: { coordinates: [start, end] },
+          styles: { style: 'solid', color, size: 2 },
+          ignoreEvent: true,
+        },
+        ...(label ? [{
+          type: 'text',
+          attrs: { x: end.x + 6, y: end.y, text: label, baseline: 'middle' },
           styles: { color, size: 10, backgroundColor: 'transparent' },
           ignoreEvent: true,
         }] : []),

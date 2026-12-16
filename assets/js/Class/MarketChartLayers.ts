@@ -3,7 +3,8 @@ export type UTCTimestamp = number;
 
 // The layers of a market chart, read from the api as any list of
 // entities is read — through the repositories generated from Candle,
-// TradeMarker and TimeSeriesPoint, which know their endpoints — for
+// TradeMarker, TimeSeriesPoint, ChartZone and ChartSegment, which know
+// their endpoints — for
 // MarketChart to draw. A failure is thrown,
 // not drawn as an empty chart. `before` (seconds) asks for the page before
 // that moment — the chart scrolled back past its first candle —, merged
@@ -43,7 +44,12 @@ export type Series = { key: string; name: string; pane: number; color: string | 
 // one kind share their `series`.
 export type Zone = { series: string; from: UTCTimestamp; to: UTCTimestamp | null; low: number; high: number; label: string | null; color: string | null; opacity: number | null };
 
-export type Layers = { candles: Candle[]; markers: Marker[]; series: Series[]; zones: Zone[] };
+// A straight line over the candles (symfony-trading's ChartSegment): from
+// `start` at `from` to `end` at `to` — a trend line —, its label at its end;
+// segments of one kind share their `series`.
+export type Segment = { series: string; from: UTCTimestamp; start: number; to: UTCTimestamp; end: number; label: string | null; color: string | null };
+
+export type Layers = { candles: Candle[]; markers: Marker[]; series: Series[]; zones: Zone[]; segments: Segment[] };
 
 export async function readMarketChartLayers(app: any, options: MarketChartSource, before: UTCTimestamp | null = null): Promise<Layers> {
   const client = app.getService('api').client;
@@ -53,13 +59,14 @@ export async function readMarketChartLayers(app: any, options: MarketChartSource
     ...(options.timeframe ? { timeframe: options.timeframe } : {}),
     ...(before !== null ? { to: new Date(before * 1000).toISOString() } : {}),
   };
-  // The indicators asked with the series and the zones alone: the candles
-  // and the trades know nothing of them; none asked, no zone either.
+  // The indicators asked with the series, the zones and the segments alone:
+  // the candles and the trades know nothing of them; none asked, no zone nor
+  // segment either.
   const indicators = options.indicators?.length ? { indicators: JSON.stringify(options.indicators) } : null;
-  const [candles, markers, points, zones] = await Promise.all([
+  const [candles, markers, points, zones, segments] = await Promise.all([
     ...['candle', 'tradeMarker'].map((name) => client.getRepository(name).fetchList({ query }) as Promise<any[]>),
     client.getRepository('timeSeriesPoint').fetchList({ query: { ...query, ...(indicators ?? {}) } }) as Promise<any[]>,
-    indicators ? client.getRepository('chartZone').fetchList({ query: { ...query, ...indicators } }) as Promise<any[]> : Promise.resolve([]),
+    ...['chartZone', 'chartSegment'].map((name) => (indicators ? client.getRepository(name).fetchList({ query: { ...query, ...indicators } }) as Promise<any[]> : Promise.resolve([]))),
   ]);
   const read = (entity: any, name: string) => entity.getDataValue(name);
 
@@ -93,6 +100,15 @@ export async function readMarketChartLayers(app: any, options: MarketChartSource
       color: read(zone, 'color') ?? null,
       opacity: read(zone, 'opacity') ?? null,
     })),
+    segments: segments.map((segment) => ({
+      series: read(segment, 'series'),
+      from: read(segment, 'from') as UTCTimestamp,
+      start: read(segment, 'start'),
+      to: read(segment, 'to') as UTCTimestamp,
+      end: read(segment, 'end'),
+      label: read(segment, 'label') ?? null,
+      color: read(segment, 'color') ?? null,
+    })),
   };
 }
 
@@ -116,11 +132,16 @@ export function mergeMarketChartLayers(older: Layers, held: Layers): Layers {
   const zones = new Map<string, Zone>();
   [...older.zones, ...held.zones].forEach((zone) => zones.set([zone.series, zone.from, zone.low, zone.high].join('|'), zone));
 
+  // A segment given again with a page kept once.
+  const segments = new Map<string, Segment>();
+  [...older.segments, ...held.segments].forEach((segment) => segments.set([segment.series, segment.from, segment.start, segment.to, segment.end].join('|'), segment));
+
   return {
     candles: ascending([...older.candles, ...held.candles]),
     markers: [...markers.values()].sort((first, second) => first.time - second.time),
     series: [...series.values()].map((item) => ({ ...item, points: ascending(item.points) })),
     zones: [...zones.values()].sort((first, second) => first.from - second.from),
+    segments: [...segments.values()].sort((first, second) => first.from - second.from),
   };
 }
 
