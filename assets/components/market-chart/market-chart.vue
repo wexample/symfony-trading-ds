@@ -93,6 +93,13 @@ export default {
     boundaryLabel() {
       this.drawBoundary();
     },
+    // Laid when they come, measured then: the prices' foot may have been
+    // read before the panes were laid, and nothing moved since.
+    facts(facts, before) {
+      if (facts.length && !before?.length) {
+        this.placeFacts();
+      }
+    },
     indicators: {
       deep: true,
       handler(indicators, before) {
