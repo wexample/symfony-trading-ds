@@ -1,11 +1,12 @@
 {%- extends '@WexampleSymfonyDesignSystemBundle/components/_abstract/vue/vue.vue.twig' -%}
 
 {%- block vue_body -%}
-    {#- The same pieces as trade-side.html.twig, and its styles. -#}
-    <span class="trade-side" :class="short ? 'trade-side--short' : 'trade-side--long'">
+    {#- The same pieces as trade-side.html.twig, and its styles; the word
+        left out where the arrow says it alone, then its title. -#}
+    <span class="trade-side" :class="short ? 'trade-side--short' : 'trade-side--long'" :title="iconOnly ? word : null" :aria-label="iconOnly ? word : null">
         <span v-if="short" class="trade-side--glyph" aria-hidden="true">{{ icon('ph:bold/arrow-down-right') }}</span>
         <span v-else class="trade-side--glyph" aria-hidden="true">{{ icon('ph:bold/arrow-up-right') }}</span>
-        <span class="trade-side--label">[[ label || trans(short ? '@vue::side.short' : '@vue::side.long') ]]</span>
+        <span v-if="!iconOnly" class="trade-side--label">[[ word ]]</span>
         <span v-if="borrowed" class="trade-side--leverage" :title="trans('@vue::leverage')">×[[ borrowed ]]</span>
     </span>
 {%- endblock -%}
