@@ -8,7 +8,7 @@ import { registerIndicator, registerOverlay, type KLineData } from 'klinecharts'
 // computed on the bars and drawn in its pane.
 
 // `opacity` how solid its ground is, from 0 to 1: the zone's own, else its kind's.
-export type ZoneExtend = { color: string; label?: string | null; opacity?: number | null };
+export type ZoneExtend = { color: string; label?: string | null; opacity?: number | null; band?: boolean };
 
 // A trade a provider marks (MarketChart): from its entry to its exit.
 export const TRADE_SPAN_OVERLAY = 'tradeSpan';
@@ -124,7 +124,8 @@ export function registerTradingExtensions(): void {
 
   // A zone a provider draws, its two corners — its start at its high, its
   // end at its low —: a light ground of its colour, no edge, its label in
-  // its upper corner. Drawn, not handled: no handle, no drag, no pointer.
+  // its upper corner; a band the whole height of the prices' pane, its two
+  // prices aside. Drawn, not handled: no handle, no drag, no pointer.
   registerOverlay<ZoneExtend>({
     name: CHART_ZONE_OVERLAY,
     totalStep: 3,
@@ -132,21 +133,23 @@ export function registerTradingExtensions(): void {
     needDefaultPointFigure: false,
     needDefaultXAxisFigure: false,
     needDefaultYAxisFigure: false,
-    createPointFigures: ({ overlay, coordinates }) => {
+    createPointFigures: ({ overlay, coordinates, bounding }) => {
       if (coordinates.length < 2) {
         return [];
       }
 
       const [first, second] = coordinates;
       const color = overlay.extendData?.color ?? '#6366f1';
+      const band = overlay.extendData?.band === true;
       const x = Math.min(first.x, second.x);
-      const y = Math.min(first.y, second.y);
+      const y = band ? 0 : Math.min(first.y, second.y);
+      const height = band ? bounding.height : Math.max(1, Math.abs(second.y - first.y));
       const label = overlay.extendData?.label;
 
       return [
         {
           type: 'rect',
-          attrs: { x, y, width: Math.max(2, Math.abs(second.x - first.x)), height: Math.max(1, Math.abs(second.y - first.y)) },
+          attrs: { x, y, width: Math.max(2, Math.abs(second.x - first.x)), height },
           styles: { style: 'fill', color: withAlpha(color, overlay.extendData?.opacity ?? 0.14) },
           ignoreEvent: true,
         },

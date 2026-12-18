@@ -42,8 +42,9 @@ export type Series = { key: string; name: string; pane: number; color: string | 
 // A zone over the candles (symfony-trading's ChartZone): between `low` and
 // `high`, from `from` to `to` — on to the last candle while `to` is null —,
 // its ground as solid as `opacity` says, the chart's own when null; zones of
-// one kind share their `series`.
-export type Zone = { series: string; from: UTCTimestamp; to: UTCTimestamp | null; low: number; high: number; label: string | null; color: string | null; opacity: number | null };
+// one kind share their `series`. A band (`band`) is a stretch of time: the
+// whole height of the prices, whatever its two.
+export type Zone = { series: string; from: UTCTimestamp; to: UTCTimestamp | null; low: number; high: number; label: string | null; color: string | null; opacity: number | null; band: boolean };
 
 // A straight line over the candles (symfony-trading's ChartSegment): from
 // `start` at `from` to `end` at `to` — a trend line —, its label at its end;
@@ -101,6 +102,7 @@ export async function readMarketChartLayers(app: any, options: MarketChartSource
       label: read(zone, 'label') ?? null,
       color: read(zone, 'color') ?? null,
       opacity: read(zone, 'opacity') ?? null,
+      band: read(zone, 'band') === true,
     })),
     segments: segments.map((segment) => ({
       series: read(segment, 'series'),
