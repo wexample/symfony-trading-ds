@@ -1,0 +1,55 @@
+@use '@wexample/symfony-design-system/css/shapes/form/base';
+@use '@wexample/symfony-design-system/css/shapes/form/select';
+
+// The select at the head, the zone's width; a line each under it, its name
+// taking the room, the one picked on the selection's ground, a hidden one
+// faded.
+.market-chart-indicator-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.market-chart-indicator-list--items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.market-chart-indicator-list--item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  border-radius: var(--radius-control);
+}
+
+.market-chart-indicator-list--item--selected {
+  background: var(--table-row-selected, var(--surface-3));
+}
+
+.market-chart-indicator-list--item--hidden .market-chart-indicator-list--name {
+  opacity: 0.5;
+}
+
+.market-chart-indicator-list--name {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.market-chart-indicator-list--empty {
+  margin: 0;
+  color: var(--text-color-muted);
+}

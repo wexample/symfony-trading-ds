@@ -1,6 +1,7 @@
 <script>
 import DsButton from '@wexample/symfony-design-system/components/button/button.vue';
 import { floatingCompute } from '@wexample/symfony-design-system/js/Helper/FloatingHelper';
+import { chartIndicatorCreate, chartIndicatorName, chartIndicatorSet, chartIndicatorValue } from '../../js/Helper/ChartIndicator';
 
 // The indicators a reader adds to a market chart and takes off it, as on any
 // trading screen, a field of a bar of its tools as a version's is
@@ -98,11 +99,10 @@ export default {
         return;
       }
 
-      const id = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-      const parameters = Object.fromEntries(kind.parameters.map((parameter) => [parameter.key, parameter.default]));
+      const item = chartIndicatorCreate(kind);
 
-      this.editing = id;
-      this.tell([...this.indicators, { id, type: key, parameters }]);
+      this.editing = item.id;
+      this.tell([...this.indicators, item]);
       this.$nextTick(() => this.open());
     },
 
@@ -127,53 +127,21 @@ export default {
     },
 
     // A setting changed: a number kept within its bounds, as the
-    // application would read it.
+    // application would read it (ChartIndicator).
     set(item, parameter, raw) {
-      let value = raw;
+      const changed = chartIndicatorSet(item, parameter, raw);
 
-      if (parameter.kind !== 'choice') {
-        value = Number(raw);
-
-        if (!Number.isFinite(value)) {
-          return;
-        }
-        if (parameter.kind === 'integer') {
-          value = Math.round(value);
-        }
-        if (parameter.min !== null && parameter.min !== undefined) {
-          value = Math.max(parameter.min, value);
-        }
-        if (parameter.max !== null && parameter.max !== undefined) {
-          value = Math.min(parameter.max, value);
-        }
+      if (changed !== item) {
+        this.tell(this.indicators.map((one) => (one.id === item.id ? changed : one)));
       }
-
-      this.tell(this.indicators.map((one) => (one.id === item.id ? { ...one, parameters: { ...one.parameters, [parameter.key]: value } } : one)));
     },
 
     valueOf(item, parameter) {
-      return item.parameters?.[parameter.key] ?? parameter.default;
+      return chartIndicatorValue(item, parameter);
     },
 
-    // As the list names it: its kind, its numbers, its choices when not
-    // their default, the width of its bars last — `RSI · 14, 4 h`.
     nameOf(item) {
-      const kind = this.kinds[item.type];
-      const last = (parameter) => (parameter.key === 'timeframe' ? 1 : 0);
-      const shown = [...kind.parameters]
-        .sort((first, second) => last(first) - last(second))
-        .map((parameter) => {
-          const value = this.valueOf(item, parameter);
-
-          if (parameter.kind !== 'choice') {
-            return String(value);
-          }
-
-          return value === parameter.default ? null : (parameter.choices.find((choice) => choice.value === value)?.label ?? value);
-        })
-        .filter((value) => value !== null);
-
-      return [kind.label, shown.join(', ')].filter(Boolean).join(' · ');
+      return chartIndicatorName(this.kinds[item.type], item);
     },
 
     tell(indicators) {

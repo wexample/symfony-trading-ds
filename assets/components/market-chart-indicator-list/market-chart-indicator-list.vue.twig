@@ -1,0 +1,40 @@
+{%- extends '@WexampleSymfonyDesignSystemBundle/components/_abstract/vue/vue.vue.twig' -%}
+
+{%- block vue_require -%}
+    {{- vue_require(render_pass, '@WexampleSymfonyDesignSystemBundle/components/button') -}}
+{%- endblock -%}
+
+{%- block vue_body -%}
+    {#- The kinds to add at the head, the zone's width; then a line each of
+        those on the chart: its name picks it, its eye hides it, its cross
+        takes it off. -#}
+    <div class="market-chart-indicator-list">
+        <select class="form--input form--input--select market-chart-indicator-list--add"
+                :aria-label="trans('@vue::add')"
+                @change="add($event.target.value); $event.target.value = ''">
+            <option value="">[[ trans('@vue::add') ]]</option>
+            <option v-for="kind in catalogue" :key="kind.key" :value="kind.key">[[ kind.label ]]</option>
+        </select>
+        <p v-if="!shown.length" class="market-chart-indicator-list--empty">[[ trans('@vue::empty') ]]</p>
+        <ul v-else class="market-chart-indicator-list--items">
+            <li v-for="item in shown" :key="item.id"
+                :class="['market-chart-indicator-list--item', {
+                    'market-chart-indicator-list--item--selected': item.id === selected,
+                    'market-chart-indicator-list--item--hidden': item.hidden,
+                }]">
+                <button type="button"
+                        class="market-chart-indicator-list--name"
+                        :aria-pressed="item.id === selected ? 'true' : 'false'"
+                        :title="trans('@vue::settings')"
+                        @click="$emit('select', item.id === selected ? null : item.id)">[[ nameOf(item) ]]</button>
+                <ds-button :icon="item.hidden ? 'ph:bold/eye-slash' : 'ph:bold/eye'"
+                           :label="trans(item.hidden ? '@vue::show' : '@vue::hide')" icon-only
+                           extra-class="button--flat button--compact"
+                           @click="hide(item.id)"></ds-button>
+                <ds-button icon="ph:bold/x" :label="trans('@vue::remove')" icon-only
+                           extra-class="button--flat button--compact"
+                           @click="remove(item.id)"></ds-button>
+            </li>
+        </ul>
+    </div>
+{%- endblock -%}

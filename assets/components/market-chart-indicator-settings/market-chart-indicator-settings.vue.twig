@@ -1,0 +1,25 @@
+{%- extends '@WexampleSymfonyDesignSystemBundle/components/_abstract/vue/vue.vue.twig' -%}
+
+{%- block vue_body -%}
+    {#- Its name as the list says it, then a field each of its settings. -#}
+    <div v-if="kind" class="market-chart-indicator-settings form--fields">
+        <p class="market-chart-indicator-settings--name">[[ name ]]</p>
+        <label v-for="parameter in kind.parameters" :key="parameter.key" class="form--group">
+            <span class="form--label">[[ parameter.label ]]</span>
+            <select v-if="parameter.kind === 'choice'"
+                    class="form--input form--input--select"
+                    :value="valueOf(parameter)"
+                    @change="set(parameter, $event.target.value)">
+                <option v-for="choice in parameter.choices" :key="choice.value" :value="choice.value">[[ choice.label ]]</option>
+            </select>
+            <input v-else
+                   class="form--input"
+                   type="number"
+                   :min="parameter.min"
+                   :max="parameter.max"
+                   :step="parameter.step"
+                   :value="valueOf(parameter)"
+                   @change="set(parameter, $event.target.value)">
+        </label>
+    </div>
+{%- endblock -%}

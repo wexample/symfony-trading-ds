@@ -1,0 +1,15 @@
+en:
+  add: Add an indicator…
+  empty: No indicator on the chart — add one above.
+  settings: Set it
+  hide: Hide for now
+  show: Show again
+  remove: Remove
+
+fr:
+  add: Ajouter un indicateur…
+  empty: Aucun indicateur sur le graphique — ajoutez-en un au-dessus.
+  settings: Le régler
+  hide: Masquer pour l'instant
+  show: Afficher de nouveau
+  remove: Retirer

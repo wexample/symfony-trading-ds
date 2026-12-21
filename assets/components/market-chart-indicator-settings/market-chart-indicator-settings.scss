@@ -1,0 +1,9 @@
+@use '@wexample/symfony-design-system/css/shapes/form/base';
+@use '@wexample/symfony-design-system/css/shapes/form/select';
+@use '@wexample/symfony-design-system/css/shapes/form/field';
+
+// Its name over its fields, as a form's heading.
+.market-chart-indicator-settings--name {
+  margin: 0;
+  font-weight: var(--font-weight-strong, 600);
+}
