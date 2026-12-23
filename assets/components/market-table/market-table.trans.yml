@@ -5,6 +5,7 @@ en:
     symbol: Market
     broker: Broker
     kind: Kind
+    asset_class: Asset
     pair: Pair
     min_notional: Smallest order
     leverage: Max leverage
@@ -16,6 +17,13 @@ en:
     stock: Stock
     forex: Forex
     cfd: CFD
+  asset_class:
+    crypto: Crypto
+    stock: Shares
+    index: Indices
+    commodity: Commodities
+    forex: Currencies
+    none: Not classed
   listed:
     current: Listed
     dropped: No longer listed
@@ -27,6 +35,7 @@ fr:
     symbol: Marché
     broker: Courtier
     kind: Type
+    asset_class: Actif
     pair: Paire
     min_notional: Ordre minimum
     leverage: Levier max
@@ -38,6 +47,13 @@ fr:
     stock: Action
     forex: Forex
     cfd: CFD
+  asset_class:
+    crypto: Crypto
+    stock: Actions
+    index: Indices
+    commodity: Matières premières
+    forex: Devises
+    none: Non classé
   listed:
     current: Listé
     dropped: Plus listé

@@ -7,8 +7,12 @@ const T = 'WexampleSymfonyTradingDsBundle.components.market-table.market-table::
 // The kinds a market may be (symfony-remote-market-broker's MarketKind).
 const KINDS = ['spot', 'perpetual', 'future', 'stock', 'forex', 'cfd'];
 
+// What a market's asset may be (symfony-trading's AssetClass), and `none` for
+// those the application has not classed yet.
+const ASSET_CLASSES = ['crypto', 'stock', 'index', 'commodity', 'forex', 'none'];
+
 // The markets of symfony-trading's catalog (`_api/market/list`): searched by
-// their symbol and assets, narrowed to brokers, kinds and whether they are
+// their symbol and assets, narrowed to brokers, kinds, asset classes and whether they are
 // still listed — the listed ones only at first —, sorted and paged by the
 // api; the reader finds the list as they left it (`stateKey`). A market
 // leads to the application's page of it, when it has one (`showUrl`, its
@@ -47,6 +51,12 @@ export default {
           options: KINDS.map((kind) => ({ value: kind, label: t(`kind.${kind}`) }))
         },
         {
+          key: 'assetClass',
+          label: t('column.asset_class'),
+          multiple: true,
+          options: ASSET_CLASSES.map((assetClass) => ({ value: assetClass, label: t(`asset_class.${assetClass}`) }))
+        },
+        {
           key: 'listed',
           label: t('column.listed'),
           multiple: true,
@@ -83,6 +93,7 @@ export default {
         },
         { key: 'broker', label: t('column.broker'), sortable: true, secondary: true },
         { key: 'kind', label: t('column.kind'), sortable: true, format: (value) => t(`kind.${value}`) },
+        { key: 'assetClass', label: t('column.asset_class'), sortable: true, format: (value) => (value ? t(`asset_class.${value}`) : null) },
         {
           key: 'baseAsset',
           label: t('column.pair'),
