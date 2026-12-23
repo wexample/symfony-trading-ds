@@ -1,6 +1,6 @@
 import { dispose, init, type Chart, type DeepPartial, type KLineData, type Period, type Styles } from 'klinecharts';
 import { mergeMarketChartLayers, readMarketChartLayers, type Candle, type ChartIndicator, type Layers, type Marker, type MarketChartSource, type Series } from './MarketChartLayers';
-import { registerTradingExtensions, withAlpha, BOUNDARY_GRIP, BOUNDARY_OVERLAY, CHART_SEGMENT_OVERLAY, CHART_ZONE_OVERLAY, SERIES_INDICATOR, SERIES_PRICE_INDICATOR, TRADE_SPAN_OVERLAY } from '../KLine/tradingExtensions';
+import { registerTradingExtensions, withAlpha, BOUNDARY_GRIP, BOUNDARY_OVERLAY, CHART_MARK_OVERLAY, CHART_SEGMENT_OVERLAY, CHART_ZONE_OVERLAY, SERIES_INDICATOR, SERIES_PRICE_INDICATOR, TRADE_SPAN_OVERLAY } from '../KLine/tradingExtensions';
 
 export type { ChartIndicator, MarketChartSource };
 
@@ -40,6 +40,16 @@ const SEGMENTS = 'segments';
 // The moment the chart is cut at, dragged by the reader: one, apart from the
 // drawings — never cleared with them.
 const BOUNDARY = 'boundary';
+
+// The moments the page marks (`setMarks`), one group: drawn again together;
+// and the one the reader is placing (`placeMark`), apart.
+const MARKS = 'marks';
+
+const PLACING = 'mark-placing';
+
+// The colour of the marks, a category of the design system: apart from the
+// accent of the drawings and the colours of the trades.
+const MARK_CATEGORY = 'sunflower';
 
 const CANDLE_PANE = 'candle_pane';
 
@@ -90,6 +100,14 @@ export type MarketChartDrawing = { name: string; points: Array<{ timestamp: numb
 // by its pane's id (`series_pane_1`) —, in pixels: the prices take the rest.
 export type MarketChartPanes = Record<string, number>;
 
+// A moment a page marks on the chart (`setMarks`): its id, the page's; its
+// moment, in seconds since the epoch; its title, written at its top.
+export type MarketChartMark = { id: string; time: number; label: string };
+
+// What the page is told of its marks: one clicked, one dragged to another
+// moment (seconds).
+export type MarketChartMarkHandlers = { onPick?: (id: string) => void; onMove?: (id: string, time: number) => void };
+
 export type MarketChartState = { view: MarketChartView | null; drawings: MarketChartDrawing[]; panes?: MarketChartPanes };
 
 export default class MarketChart {
@@ -122,6 +140,10 @@ export default class MarketChart {
   private tradeLayers: TradeLayers = { labels: true, lines: true, zones: true };
   // The width of a bar it starts at, and goes back to (`resetView`).
   private barSpace = DEFAULT_BAR_SPACE;
+  private marks: MarketChartMark[] = [];
+  private markHandlers: MarketChartMarkHandlers = {};
+  // Told the moment the reader placed a mark at, or null once it is given up.
+  private placed: ((time: number | null) => void) | null = null;
 
   constructor(
     private readonly el: HTMLElement,
@@ -285,6 +307,12 @@ export default class MarketChart {
     this.mark();
   }
 
+  // A moment (seconds) brought into sight, the bars as wide.
+  scrollTo(time: number): void {
+    this.chart?.scrollToTimestamp(time * 1000);
+    this.tellState();
+  }
+
   // The view as it was at first: the bars as wide, the last one in sight.
   resetView(): void {
     this.chart?.setBarSpace(this.barSpace);
@@ -298,6 +326,7 @@ export default class MarketChart {
     // A chart taken down tells nothing more, and is waited for no longer.
     this.stateListener = null;
     this.shown();
+    this.cancelPlacing();
 
     canvas?.removeEventListener('dblclick', this.onDoubleClick);
     canvas?.removeEventListener('pointermove', this.onPointerMove);
@@ -407,6 +436,93 @@ export default class MarketChart {
         return false;
       },
     });
+  }
+
+  // The moments the page marks, drawn in place of those before: a line
+  // each, its title at its top; clicked, `onPick` is told its id, dragged,
+  // `onMove` its id and the moment it was left at.
+  setMarks(marks: MarketChartMark[], handlers: MarketChartMarkHandlers = {}): void {
+    this.marks = marks;
+    this.markHandlers = handlers;
+    this.drawMarks();
+  }
+
+  // A mark placed with the pointer, as a drawing is: the moment the reader
+  // clicked at (seconds), the bar's; null when given up — another placed
+  // meanwhile, the chart taken down. Nothing stays drawn of it: the page
+  // draws it once it holds it (`setMarks`).
+  placeMark(): Promise<number | null> {
+    this.cancelPlacing();
+
+    return new Promise((resolve) => {
+      if (!this.chart) {
+        resolve(null);
+
+        return;
+      }
+
+      this.placed = resolve;
+      this.chart.createOverlay({
+        name: CHART_MARK_OVERLAY,
+        groupId: PLACING,
+        extendData: { color: this.markColor() },
+        onDrawEnd: ({ overlay }) => {
+          const timestamp = overlay.points[0]?.timestamp;
+
+          this.placed = null;
+          this.chart?.removeOverlay({ groupId: PLACING });
+          resolve(timestamp === undefined ? null : Math.round(timestamp / 1000));
+
+          return false;
+        },
+      });
+    });
+  }
+
+  private cancelPlacing(): void {
+    this.chart?.removeOverlay({ groupId: PLACING });
+    this.placed?.(null);
+    this.placed = null;
+  }
+
+  private drawMarks(): void {
+    this.chart?.removeOverlay({ groupId: MARKS });
+
+    if (!this.chart) {
+      return;
+    }
+
+    const color = this.markColor();
+    // Only its time is read; its point held at the last price, in sight.
+    const bars = this.chart.getDataList();
+    const value = bars.length ? bars[bars.length - 1].close : 0;
+
+    this.marks.forEach((mark) => {
+      this.chart!.createOverlay({
+        name: CHART_MARK_OVERLAY,
+        groupId: MARKS,
+        points: [{ timestamp: mark.time * 1000, value }],
+        extendData: { color, label: mark.label },
+        onClick: () => {
+          this.markHandlers.onPick?.(mark.id);
+
+          return false;
+        },
+        onPressedMoveEnd: ({ overlay }) => {
+          const moved = overlay.points[0]?.timestamp;
+
+          if (moved !== undefined && Math.round(moved / 1000) !== mark.time) {
+            this.markHandlers.onMove?.(mark.id, Math.round(moved / 1000));
+          }
+
+          return false;
+        },
+      });
+    });
+  }
+
+  private markColor(): string {
+    return getComputedStyle(this.el).getPropertyValue(`--cat-${MARK_CATEGORY}-9`).trim() || this.theme().accent;
   }
 
   // An indicator on or off: on the prices when it reads as one (`MA`,
@@ -553,6 +669,7 @@ export default class MarketChart {
           this.drawSegments(theme);
           this.sizePanes();
           this.mark();
+          this.drawMarks();
           this.shown();
         }
       },

@@ -33,6 +33,16 @@ export type BoundaryExtend = { color: string; label?: string | null };
 // How wide the band the boundary is taken by, in pixels.
 export const BOUNDARY_GRIP = 14;
 
+// A moment a page marks on the chart (MarketChart's `setMarks`) — a news, a
+// decision —: a line the whole height of the pane, its title at its top.
+// Placed by the pointer (`placeMark`), taken and dragged sideways, clicked.
+export const CHART_MARK_OVERLAY = 'chartMark';
+
+export type MarkExtend = { color: string; label?: string | null };
+
+// How many characters of a mark's title are written on the chart.
+const MARK_LABEL_LENGTH = 28;
+
 // `zone` and `line` drawn unless set to false: a chart showing one of them alone.
 export type TradeSpanExtend = { color: string; zone?: boolean; line?: boolean };
 
@@ -242,6 +252,46 @@ export function registerTradingExtensions(): void {
           attrs: { x: x + 6, y: bounding.height - 6, text: label, baseline: 'bottom' },
           styles: { color, size: 12, backgroundColor: 'transparent' },
           ignoreEvent: true,
+        }] : []),
+      ];
+    },
+  });
+
+  // A moment marked: a dashed line the whole height of the pane, taken by a
+  // band wider than it, as the boundary is; its title in a tag of its
+  // colour at its foot — clear of the legend, which grows with the
+  // indicators at the top —, taken too.
+  registerOverlay<MarkExtend>({
+    name: CHART_MARK_OVERLAY,
+    totalStep: 2,
+    needDefaultPointFigure: false,
+    needDefaultXAxisFigure: true,
+    needDefaultYAxisFigure: false,
+    createPointFigures: ({ overlay, coordinates, bounding }) => {
+      if (coordinates.length < 1) {
+        return [];
+      }
+
+      const x = coordinates[0].x;
+      const color = overlay.extendData?.color ?? '#f59e0b';
+      const label = overlay.extendData?.label ?? '';
+      const text = label.length > MARK_LABEL_LENGTH ? `${label.slice(0, MARK_LABEL_LENGTH - 1)}…` : label;
+
+      return [
+        {
+          type: 'line',
+          attrs: { coordinates: [{ x, y: 0 }, { x, y: bounding.height }] },
+          styles: { style: 'dashed', dashedValue: [4, 3], color, size: 1 },
+        },
+        {
+          type: 'rect',
+          attrs: { x: x - BOUNDARY_GRIP / 2, y: 0, width: BOUNDARY_GRIP, height: bounding.height },
+          styles: { style: 'fill', color: 'rgba(0, 0, 0, 0)' },
+        },
+        ...(text ? [{
+          type: 'text',
+          attrs: { x: x + 4, y: bounding.height - 4, text, baseline: 'bottom' },
+          styles: { color: '#1a1a1a', size: 11, backgroundColor: color, borderColor: color, borderRadius: 3, paddingLeft: 4, paddingRight: 4, paddingTop: 2, paddingBottom: 2 },
         }] : []),
       ];
     },

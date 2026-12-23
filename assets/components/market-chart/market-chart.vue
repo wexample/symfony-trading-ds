@@ -22,11 +22,15 @@ import MarketChart from '../../js/Class/MarketChart';
 // drawings (MarketChart's `MarketChartState`) —, the chart opening there;
 // `state` is emitted with what it is now each time they zoom, scroll or
 // draw — at every notch of the wheel: whoever keeps it waits for it to
-// settle.
+// settle. `marks`: moments the page marks — `{ id, time, label }`
+// (MarketChart's `MarketChartMark`) —, a line each, its title at its top;
+// one clicked, `mark` is emitted with its id, one dragged, `mark-moved` with
+// `{ id, time }`; `placeMark()` lets the reader place one with the pointer,
+// resolved with the moment they clicked at (seconds), null when given up.
 export default {
   template: '#vue-template-wexample-symfony-trading-ds-bundle-components-market-chart-market-chart',
 
-  emits: ['drawn', 'boundary', 'state'],
+  emits: ['drawn', 'boundary', 'state', 'mark', 'mark-moved'],
 
   props: {
     // The market chart its layers are read as (symfony-trading's MarketChartProviderInterface).
@@ -45,6 +49,7 @@ export default {
     tradeLayers: { type: Object, default: null },
     indicators: { type: Array, default: null },
     state: { type: Object, default: null },
+    marks: { type: Array, default: () => [] },
     // How wide a bar is drawn at first, in pixels — narrower, more of them in
     // sight: weeks of a portfolio rather than days of a market.
     barSpace: { type: Number, default: null },
@@ -108,6 +113,12 @@ export default {
         }
       },
     },
+    marks: {
+      deep: true,
+      handler() {
+        this.drawMarks();
+      },
+    },
     tradeLayers: {
       deep: true,
       handler(layers) {
@@ -138,6 +149,7 @@ export default {
         sell: this.trans('@vue::word.sell'),
       });
       this.chart.setTradeLayers(this.tradeLayers ?? {});
+      this.drawMarks();
       const chart = this.chart;
       // Each change told — a pane resized among them, the prices' foot moved
       // with it: the facts follow it.
@@ -169,6 +181,17 @@ export default {
       this.chart?.setBoundary(this.boundary, this.boundaryLabel, (timestamp) => this.$emit('boundary', timestamp));
     },
 
+    drawMarks() {
+      this.chart?.setMarks(this.marks ?? [], {
+        onPick: (id) => this.$emit('mark', id),
+        onMove: (id, time) => this.$emit('mark-moved', { id, time }),
+      });
+    },
+
+    placeMark() {
+      return this.chart?.placeMark() ?? Promise.resolve(null);
+    },
+
     // The tools of a bar drawn elsewhere — a board's —, handed through
     // whoever holds the chart: a drawing to place, the drawings cleared,
     // a step closer or farther (`1`, `-1`), the view as it was at first.
@@ -188,8 +211,13 @@ export default {
       this.chart?.resetView();
     },
 
+    scrollTo(time) {
+      this.chart?.scrollTo(time);
+    },
+
     onUsageChange() {
       this.chart?.redraw();
+      this.drawMarks();
     },
 
     async onRefresh() {
