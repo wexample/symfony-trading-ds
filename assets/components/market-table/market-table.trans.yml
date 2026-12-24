@@ -23,6 +23,7 @@ en:
     index: Indices
     commodity: Commodities
     forex: Currencies
+    rate: Rates
     none: Not classed
   listed:
     current: Listed
@@ -53,6 +54,7 @@ fr:
     index: Indices
     commodity: Matières premières
     forex: Devises
+    rate: Taux
     none: Non classé
   listed:
     current: Listé
