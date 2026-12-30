@@ -22,10 +22,10 @@ import MarketChart from '../../js/Class/MarketChart';
 // drawings (MarketChart's `MarketChartState`) —, the chart opening there;
 // `state` is emitted with what it is now each time they zoom, scroll or
 // draw — at every notch of the wheel: whoever keeps it waits for it to
-// settle. `marks`: moments the page marks — `{ id, time, label }`
-// (MarketChart's `MarketChartMark`) —, a line each, its title at its top;
-// one clicked, `mark` is emitted with its id, one dragged, `mark-moved` with
-// `{ id, time }`; `placeMark()` lets the reader place one with the pointer,
+// settle. `marks`: moments the page marks — `{ id, time, label, color }`
+// (MarketChart's `MarketChartMark`) —, a line each, its title in a tag at its
+// foot; its tag clicked, `mark` is emitted with its id, dragged, `mark-moved`
+// with `{ id, time }`; `placeMark()` lets the reader place one with the pointer,
 // resolved with the moment they clicked at (seconds), null when given up.
 export default {
   template: '#vue-template-wexample-symfony-trading-ds-bundle-components-market-chart-market-chart',

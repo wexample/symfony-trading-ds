@@ -34,11 +34,17 @@ export type BoundaryExtend = { color: string; label?: string | null };
 export const BOUNDARY_GRIP = 14;
 
 // A moment a page marks on the chart (MarketChart's `setMarks`) — a news, a
-// decision —: a line the whole height of the pane, its title at its top.
-// Placed by the pointer (`placeMark`), taken and dragged sideways, clicked.
+// decision —: a line the whole height of the pane, its title in a tag at its
+// foot. Placed by the pointer (`placeMark`); dragged sideways and clicked by
+// its tag alone, the line across the bars left to the chart under it.
 export const CHART_MARK_OVERLAY = 'chartMark';
 
-export type MarkExtend = { color: string; label?: string | null };
+// The colour of its line; of its tag, the ground, the edge and the ink.
+export type MarkColors = { line: string; ground: string; edge: string; ink: string };
+
+export type MarkExtend = { colors: MarkColors; label?: string | null };
+
+const MARK_COLORS: MarkColors = { line: '#888888', ground: '#333333', edge: '#555555', ink: '#bbbbbb' };
 
 // How many characters of a mark's title are written on the chart.
 const MARK_LABEL_LENGTH = 28;
@@ -257,10 +263,10 @@ export function registerTradingExtensions(): void {
     },
   });
 
-  // A moment marked: a dashed line the whole height of the pane, taken by a
-  // band wider than it, as the boundary is; its title in a tag of its
-  // colour at its foot — clear of the legend, which grows with the
-  // indicators at the top —, taken too.
+  // A moment marked: a dashed line the whole height of the pane, which takes
+  // nothing of the pointer — the chart is moved through it, the bars read
+  // under it —; its title in a tag at its foot — clear of the legend, which
+  // grows with the indicators at the top —, what it is dragged and clicked by.
   registerOverlay<MarkExtend>({
     name: CHART_MARK_OVERLAY,
     totalStep: 2,
@@ -273,7 +279,7 @@ export function registerTradingExtensions(): void {
       }
 
       const x = coordinates[0].x;
-      const color = overlay.extendData?.color ?? '#f59e0b';
+      const { line, ground, edge, ink } = overlay.extendData?.colors ?? MARK_COLORS;
       const label = overlay.extendData?.label ?? '';
       const text = label.length > MARK_LABEL_LENGTH ? `${label.slice(0, MARK_LABEL_LENGTH - 1)}…` : label;
 
@@ -281,17 +287,13 @@ export function registerTradingExtensions(): void {
         {
           type: 'line',
           attrs: { coordinates: [{ x, y: 0 }, { x, y: bounding.height }] },
-          styles: { style: 'dashed', dashedValue: [4, 3], color, size: 1 },
-        },
-        {
-          type: 'rect',
-          attrs: { x: x - BOUNDARY_GRIP / 2, y: 0, width: BOUNDARY_GRIP, height: bounding.height },
-          styles: { style: 'fill', color: 'rgba(0, 0, 0, 0)' },
+          styles: { style: 'dashed', dashedValue: [4, 3], color: line, size: 1 },
+          ignoreEvent: true,
         },
         ...(text ? [{
           type: 'text',
           attrs: { x: x + 4, y: bounding.height - 4, text, baseline: 'bottom' },
-          styles: { color: '#1a1a1a', size: 11, backgroundColor: color, borderColor: color, borderRadius: 3, paddingLeft: 4, paddingRight: 4, paddingTop: 2, paddingBottom: 2 },
+          styles: { style: 'stroke_fill', color: ink, size: 11, backgroundColor: ground, borderColor: edge, borderSize: 1, borderRadius: 3, paddingLeft: 4, paddingRight: 4, paddingTop: 2, paddingBottom: 2 },
         }] : []),
       ];
     },

@@ -1,6 +1,6 @@
 import { dispose, init, type Chart, type DeepPartial, type KLineData, type Period, type Styles } from 'klinecharts';
 import { mergeMarketChartLayers, readMarketChartLayers, type Candle, type ChartIndicator, type Layers, type Marker, type MarketChartSource, type Series } from './MarketChartLayers';
-import { registerTradingExtensions, withAlpha, BOUNDARY_GRIP, BOUNDARY_OVERLAY, CHART_MARK_OVERLAY, CHART_SEGMENT_OVERLAY, CHART_ZONE_OVERLAY, SERIES_INDICATOR, SERIES_PRICE_INDICATOR, TRADE_SPAN_OVERLAY } from '../KLine/tradingExtensions';
+import { registerTradingExtensions, withAlpha, BOUNDARY_GRIP, BOUNDARY_OVERLAY, CHART_MARK_OVERLAY, CHART_SEGMENT_OVERLAY, CHART_ZONE_OVERLAY, SERIES_INDICATOR, SERIES_PRICE_INDICATOR, TRADE_SPAN_OVERLAY, type MarkColors } from '../KLine/tradingExtensions';
 
 export type { ChartIndicator, MarketChartSource };
 
@@ -47,9 +47,9 @@ const MARKS = 'marks';
 
 const PLACING = 'mark-placing';
 
-// The colour of the marks, a category of the design system: apart from the
-// accent of the drawings and the colours of the trades.
-const MARK_CATEGORY = 'sunflower';
+// How far the pointer goes, in pixels, before a mark pressed is dragged: a
+// click whose hand trembled moves nothing.
+const MARK_DRAG_LEAST = 4;
 
 const CANDLE_PANE = 'candle_pane';
 
@@ -101,8 +101,9 @@ export type MarketChartDrawing = { name: string; points: Array<{ timestamp: numb
 export type MarketChartPanes = Record<string, number>;
 
 // A moment a page marks on the chart (`setMarks`): its id, the page's; its
-// moment, in seconds since the epoch; its title, written at its top.
-export type MarketChartMark = { id: string; time: number; label: string };
+// moment, in seconds since the epoch; its title, written at its foot; its
+// colour, a category of the design system (`lavender`) — none, a grey.
+export type MarketChartMark = { id: string; time: number; label: string; color?: string | null };
 
 // What the page is told of its marks: one clicked, one dragged to another
 // moment (seconds).
@@ -439,8 +440,9 @@ export default class MarketChart {
   }
 
   // The moments the page marks, drawn in place of those before: a line
-  // each, its title at its top; clicked, `onPick` is told its id, dragged,
-  // `onMove` its id and the moment it was left at.
+  // each, its title in a tag at its foot, in its colour or a discreet grey;
+  // its tag clicked, `onPick` is told its id, dragged, `onMove` its id and
+  // the moment it was left at.
   setMarks(marks: MarketChartMark[], handlers: MarketChartMarkHandlers = {}): void {
     this.marks = marks;
     this.markHandlers = handlers;
@@ -465,7 +467,7 @@ export default class MarketChart {
       this.chart.createOverlay({
         name: CHART_MARK_OVERLAY,
         groupId: PLACING,
-        extendData: { color: this.markColor() },
+        extendData: { colors: this.markColors() },
         onDrawEnd: ({ overlay }) => {
           const timestamp = overlay.points[0]?.timestamp;
 
@@ -492,26 +494,41 @@ export default class MarketChart {
       return;
     }
 
-    const color = this.markColor();
     // Only its time is read; its point held at the last price, in sight.
     const bars = this.chart.getDataList();
     const value = bars.length ? bars[bars.length - 1].close : 0;
 
     this.marks.forEach((mark) => {
+      const point = { timestamp: mark.time * 1000, value };
+      let pressedAt: number | undefined;
+
       this.chart!.createOverlay({
         name: CHART_MARK_OVERLAY,
         groupId: MARKS,
-        points: [{ timestamp: mark.time * 1000, value }],
-        extendData: { color, label: mark.label },
+        points: [point],
+        extendData: { colors: this.markColors(mark.color), label: mark.label },
         onClick: () => {
           this.markHandlers.onPick?.(mark.id);
 
           return false;
         },
-        onPressedMoveEnd: ({ overlay }) => {
+        onPressedMoveStart: ({ x }) => {
+          pressedAt = x;
+
+          return false;
+        },
+        onPressedMoveEnd: ({ overlay, x }) => {
           const moved = overlay.points[0]?.timestamp;
 
-          if (moved !== undefined && Math.round(moved / 1000) !== mark.time) {
+          if (moved === undefined || moved === point.timestamp) {
+            return false;
+          }
+
+          // The library lays what it is pressed on a bar, however little the
+          // pointer went: a mark left on its own bar goes back to its moment.
+          if (pressedAt === undefined || x === undefined || Math.abs(x - pressedAt) < MARK_DRAG_LEAST || this.onSameBar(moved, point.timestamp)) {
+            this.chart?.overrideOverlay({ id: overlay.id, points: [point] });
+          } else {
             this.markHandlers.onMove?.(mark.id, Math.round(moved / 1000));
           }
 
@@ -521,8 +538,24 @@ export default class MarketChart {
     });
   }
 
-  private markColor(): string {
-    return getComputedStyle(this.el).getPropertyValue(`--cat-${MARK_CATEGORY}-9`).trim() || this.theme().accent;
+  // Whether two moments are drawn at the same place: on one bar.
+  private onSameBar(one: number, other: number): boolean {
+    const x = (timestamp: number) => (this.chart?.convertToPixel({ timestamp }, { paneId: CANDLE_PANE }) as { x?: number } | undefined)?.x;
+
+    return x(one) === x(other);
+  }
+
+  // Those of a mark: of a category of the design system, its tag on a light
+  // ground of it, else the greys of the page — there to be read, not seen first.
+  private markColors(category: string | null = null): MarkColors {
+    const style = getComputedStyle(this.el);
+    const theme = this.theme();
+    const read = (name: string, fallback: string) => style.getPropertyValue(name).trim() || fallback;
+    const own = category ? `--cat-${category}` : null;
+
+    return own && style.getPropertyValue(`${own}-9`).trim()
+      ? { line: read(`${own}-9`, theme.text), ground: read(`${own}-3`, theme.line), edge: read(`${own}-7`, theme.text), ink: read(`${own}-11`, theme.text) }
+      : { line: read('--border-color-strong', theme.text), ground: read('--surface-2', theme.line), edge: read('--border-color-region', theme.text), ink: theme.text };
   }
 
   // An indicator on or off: on the prices when it reads as one (`MA`,
