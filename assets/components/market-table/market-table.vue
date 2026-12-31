@@ -9,7 +9,7 @@ const KINDS = ['spot', 'perpetual', 'future', 'stock', 'forex', 'cfd'];
 
 // What a market's asset may be (symfony-trading's AssetClass), and `none` for
 // those the application has not classed yet.
-const ASSET_CLASSES = ['crypto', 'stock', 'index', 'commodity', 'forex', 'none'];
+const ASSET_CLASSES = ['crypto', 'stock', 'index', 'commodity', 'forex', 'rate', 'none'];
 
 // The markets of symfony-trading's catalog (`_api/market/list`): searched by
 // their symbol and assets, narrowed to brokers, kinds, asset classes and whether they are
@@ -94,6 +94,8 @@ export default {
         { key: 'broker', label: t('column.broker'), sortable: true, secondary: true },
         { key: 'kind', label: t('column.kind'), sortable: true, format: (value) => t(`kind.${value}`) },
         { key: 'assetClass', label: t('column.asset_class'), sortable: true, format: (value) => (value ? t(`asset_class.${value}`) : null) },
+        // The city a share is quoted in: whose days and hours it keeps.
+        { key: 'exchange', label: t('column.exchange'), sortable: true, secondary: true, format: (value) => (value ? t(`exchange.${value}`) : null) },
         {
           key: 'baseAsset',
           label: t('column.pair'),

@@ -6,6 +6,7 @@ en:
     broker: Broker
     kind: Kind
     asset_class: Asset
+    exchange: Exchange
     pair: Pair
     min_notional: Smallest order
     leverage: Max leverage
@@ -25,6 +26,71 @@ en:
     forex: Currencies
     rate: Rates
     none: Not classed
+  exchange:
+    XAMS: Amsterdam
+    AIXK: Astana
+    ASEX: Athens
+    XBKK: Bangkok
+    XBEL: Belgrade
+    XBDA: Bermuda
+    XBOG: Bogota
+    XBOM: Bombay
+    XBRA: Bratislava
+    XBRU: Brussels
+    XBSE: Bucharest
+    XBUD: Budapest
+    XBUE: Buenos Aires
+    XCSE: Copenhagen
+    XDFM: Dubai
+    XDUB: Dublin
+    XDUS: Düsseldorf
+    XFRA: Frankfurt
+    XHAM: Hamburg
+    XHEL: Helsinki
+    XHKG: Hong Kong
+    XIST: Istanbul
+    XIDX: Jakarta
+    XJSE: Johannesburg
+    XKAR: Karachi
+    XKLS: Kuala Lumpur
+    XLIM: Lima
+    XLIS: Lisbon
+    XLJU: Ljubljana
+    XLON: London
+    XLUX: Luxembourg
+    XMAD: Madrid
+    XPHS: Manila
+    XMEX: Mexico City
+    XMIL: Milan
+    XMOS: Moscow
+    XNYS: New York
+    XCYS: Nicosia
+    XOSL: Oslo
+    XPAR: Paris
+    XPRA: Prague
+    XICE: Reykjavik
+    XRIS: Riga
+    XSAU: Riyadh
+    XSGO: Santiago
+    BVMF: São Paulo
+    XKRX: Seoul
+    XSHG: Shanghai
+    XSES: Singapore
+    XSTO: Stockholm
+    XSTU: Stuttgart
+    XASX: Sydney
+    XTAI: Taipei
+    XTAL: Tallinn
+    XTAE: Tel Aviv
+    XTKS: Tokyo
+    XTSE: Toronto
+    XWBO: Vienna
+    XLIT: Vilnius
+    XWAR: Warsaw
+    XNZE: Wellington
+    XETR: Xetra (Frankfurt)
+    XZAG: Zagreb
+    XSWX: Zurich
   listed:
     current: Listed
     dropped: No longer listed
@@ -37,6 +103,7 @@ fr:
     broker: Courtier
     kind: Type
     asset_class: Actif
+    exchange: Bourse
     pair: Paire
     min_notional: Ordre minimum
     leverage: Levier max
@@ -56,6 +123,71 @@ fr:
     forex: Devises
     rate: Taux
     none: Non classé
+  exchange:
+    XAMS: Amsterdam
+    AIXK: Astana
+    ASEX: Athènes
+    XBKK: Bangkok
+    XBEL: Belgrade
+    XBDA: Bermudes
+    XBOG: Bogota
+    XBOM: Bombay
+    XBRA: Bratislava
+    XBRU: Bruxelles
+    XBSE: Bucarest
+    XBUD: Budapest
+    XBUE: Buenos Aires
+    XCSE: Copenhague
+    XDFM: Dubaï
+    XDUB: Dublin
+    XDUS: Düsseldorf
+    XFRA: Francfort
+    XHAM: Hambourg
+    XHEL: Helsinki
+    XHKG: Hong Kong
+    XIST: Istanbul
+    XIDX: Jakarta
+    XJSE: Johannesburg
+    XKAR: Karachi
+    XKLS: Kuala Lumpur
+    XLIM: Lima
+    XLIS: Lisbonne
+    XLJU: Ljubljana
+    XLON: Londres
+    XLUX: Luxembourg
+    XMAD: Madrid
+    XPHS: Manille
+    XMEX: Mexico
+    XMIL: Milan
+    XMOS: Moscou
+    XNYS: New York
+    XCYS: Nicosie
+    XOSL: Oslo
+    XPAR: Paris
+    XPRA: Prague
+    XICE: Reykjavik
+    XRIS: Riga
+    XSAU: Riyad
+    XSGO: Santiago
+    BVMF: São Paulo
+    XKRX: Séoul
+    XSHG: Shanghai
+    XSES: Singapour
+    XSTO: Stockholm
+    XSTU: Stuttgart
+    XASX: Sydney
+    XTAI: Taipei
+    XTAL: Tallinn
+    XTAE: Tel Aviv
+    XTKS: Tokyo
+    XTSE: Toronto
+    XWBO: Vienne
+    XLIT: Vilnius
+    XWAR: Varsovie
+    XNZE: Wellington
+    XETR: Xetra (Francfort)
+    XZAG: Zagreb
+    XSWX: Zurich
   listed:
     current: Listé
     dropped: Plus listé

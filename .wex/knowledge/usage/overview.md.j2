@@ -40,7 +40,7 @@ The same, for a zone of its own rather than a bar's panel, in two: `<market-char
 
 ## A table of markets
 
-`market-table` (vue) is `symfony-trading`'s catalog as an entity table: searched by symbol and assets, narrowed by broker (`brokers`, `[{ value, label }]`, the filter shown from two), kind and listed — the listed ones only at first —, sorted and paged by the api, kept in the interface's state under `stateKey` (`markets`). `showUrl`, its `__id__` the market's id, makes the symbol lead to the application's page of it.
+`market-table` (vue) is `symfony-trading`'s catalog as an entity table: searched by symbol and assets, narrowed by broker (`brokers`, `[{ value, label }]`, the filter shown from two), kind, asset class and listed — the listed ones only at first —, sorted and paged by the api, kept in the interface's state under `stateKey` (`markets`). `showUrl`, its `__id__` the market's id, makes the symbol lead to the application's page of it. Where a share is quoted is told by its city; a page naming an exchange takes the same words, `WexampleSymfonyTradingDsBundle.components.market-table.market-table::exchange.<code>`.
 
 {% raw %}```twig
 {{ vue(render_pass, '@WexampleSymfonyTradingDsBundle/components/market-table', {
