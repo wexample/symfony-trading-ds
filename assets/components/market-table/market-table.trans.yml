@@ -26,6 +26,7 @@ en:
     forex: Currencies
     rate: Rates
     none: Not classed
+  exchange_default: New York (by default)
   exchange:
     XAMS: Amsterdam
     AIXK: Astana
@@ -123,6 +124,7 @@ fr:
     forex: Devises
     rate: Taux
     none: Non classé
+  exchange_default: New York (par défaut)
   exchange:
     XAMS: Amsterdam
     AIXK: Astana

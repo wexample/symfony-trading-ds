@@ -94,8 +94,15 @@ export default {
         { key: 'broker', label: t('column.broker'), sortable: true, secondary: true },
         { key: 'kind', label: t('column.kind'), sortable: true, format: (value) => t(`kind.${value}`) },
         { key: 'assetClass', label: t('column.asset_class'), sortable: true, format: (value) => (value ? t(`asset_class.${value}`) : null) },
-        // The city a share is quoted in: whose days and hours it keeps.
-        { key: 'exchange', label: t('column.exchange'), sortable: true, secondary: true, format: (value) => (value ? t(`exchange.${value}`) : null) },
+        // The city a share is quoted in: whose days and hours it keeps, New
+        // York's while nobody tells.
+        {
+          key: 'exchange',
+          label: t('column.exchange'),
+          sortable: true,
+          secondary: true,
+          format: (value, row) => (value ? t(`exchange.${value}`) : ['stock', 'index'].includes(row.assetClass) ? t('exchange_default') : null)
+        },
         {
           key: 'baseAsset',
           label: t('column.pair'),
